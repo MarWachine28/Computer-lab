@@ -14,12 +14,21 @@ def format_bytes(size):
         size /= 1024
     return f"{size:.2f} PB"
 
+def format_time(seconds):
+    for unit in ['seconds', 'minutes', 'hours', 'days']:
+        if seconds < 60.0:
+            return f"{seconds:.2f} {unit}"
+        seconds /= 60
+    return f"{seconds:.2f} weeks"
+
+
 # Get system data
 def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
  
     # CPU / RAM
     cpu = psutil.cpu_percent(interval=None)
     ram = psutil.virtual_memory()
+    uptime = time.time() - psutil.boot_time()
 
     path = 'C:\\' if os.name == 'nt' else '/'
     try:
@@ -39,6 +48,7 @@ def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
         "disk_percentage": disk_pct,
         "disk_total_gb": disk_total,
         "disk_used_gb": disk_used,
+        "uptime": uptime,
         "disk_write_speed": disk_write_speed,
         "disk_read_speed": disk_read_speed
     }
@@ -181,25 +191,27 @@ def main():
                     disk_read_speed = disk_read_spead
                 )
 
-                # Display
+                # Display results
                 clear_screen()
 
                 print(f"\n==================== SYSTEM MONITOR ====================")
-                print(f"CPU : {system_data['cpu']:5.1f}%)")
+                print(f"CPU : {system_data['cpu']:5.1f}%")
                 print(f"RAM : {system_data['ram']:5.1f}% ({system_data['ram_used_gb']} GB / {system_data['ram_total_gb']}) GB")
                 print("-" * 56)
                 print(f"Network Down: {format_bytes(net_down)} /s")
                 print(f"Network Up: {format_bytes(net_up)} /s")
+                print(f"Disk Usage: {system_data['disk_used_gb']} GB / {system_data['disk_total_gb']} GB ({system_data['disk_percentage']} %)")
                 print(f"Disk Read: {format_bytes(disk_read_spead)} /s")
                 print(f"Disk Write: {format_bytes(disk_write_speed)} /s")
                 print("-" * 56)
+                print(f"Uptime: {format_time(system_data['uptime'])}")
                 print(f"Top CPU Proc: {top_proc_data['top_cpu_name'][:18]:<18} ({top_proc_data['top_cpu_percent']:1f}%)")
                 print(f"Top RAM Proc: {top_proc_data['top_ram_name'][:18]:<18} ({top_proc_data['top_ram_mb']:1f} MB)")
                 print("========================================================")
                 print("Press Ctrl+C to exit.")
 
-                # reset interval timers
-                last_counter_time = now
+                # reset interval timers 
+                last_counter_time = now 
                 last_send_time = now
 
             # Fast control polling without burning the cpu
