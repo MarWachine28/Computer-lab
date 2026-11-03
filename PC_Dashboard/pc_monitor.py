@@ -125,6 +125,11 @@ def clear_screen():
 
 def main():
 
+    print("========================================================")
+    print("                 PC Dashboard + Control                 ")
+    print("========================================================")
+    print("Loading system monitor... Press Ctrl+C to exit.")
+
     # Prime Initial readings (since CPU and RAM readings are calculated over time)
     psutil.cpu_percent(interval=None)
 
@@ -205,8 +210,8 @@ def main():
                 print(f"Disk Write: {format_bytes(disk_write_speed)} /s")
                 print("-" * 56)
                 print(f"Uptime: {format_time(system_data['uptime'])}")
-                print(f"Top CPU Proc: {top_proc_data['top_cpu_name'][:18]:<18} ({top_proc_data['top_cpu_percent']:1f}%)")
-                print(f"Top RAM Proc: {top_proc_data['top_ram_name'][:18]:<18} ({top_proc_data['top_ram_mb']:1f} MB)")
+                print(f"Top CPU Proc: {top_proc_data['top_cpu_name'][:18]:<18} ({top_proc_data['top_cpu_percent']:5.1f}%)")
+                print(f"Top RAM Proc: {top_proc_data['top_ram_name'][:18]:<18} ({top_proc_data['top_ram_mb']:5.1f} MB)")
                 print("========================================================")
                 print("Press Ctrl+C to exit.")
 
@@ -228,7 +233,7 @@ if __name__ == "__main__":
 
         
 
-
+# USE THIS MONITOR TO SEND DATA TO ESP32 !!!!
 
 
 
