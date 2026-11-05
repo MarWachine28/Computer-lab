@@ -1,0 +1,56 @@
+# 🖥️📡 ESP32 Wireless PC Dashboard
+
+A real-time wireless PC performance monitor built for our Computer and Media Lab course. This project connects an ESP32 microcontroller to your local PC via Wi-Fi to display system metrics on an OLED screen, navigate multi-page views with a rotary encoder, trigger remote PC screenshots, and provide hardware visual alerts.
+
+---
+
+## ✨ features
+
+* **Multi-Page Dashboard Navigation:** Rotate a rotary encoder left or right to seamlessly flip between different stat pages on the OLED screen.
+* **Comprehensive System Metrics:**
+  * CPU & RAM usage percentages (with total/used GB stats)
+  * Network upload and download speeds
+  * System Uptime
+  * Top CPU and RAM consuming processes
+  * C: Drive disk usage percentage and total/used space
+  * Disk read and write speeds
+* **Wireless PC-to-ESP32 Sync:** Real-time data polling sent wirelessly over local Wi-Fi.
+* **Remote Screenshot Trigger:** Pressing the rotary encoder knob in sends a signal back to the PC to instantly capture and save a screenshot.
+* **Visual CPU Alert:** An external LED blinks red whenever host CPU usage exceeds 70%.
+
+---
+
+##  Team Task Allocation
+
+
+
+### **Person 1: Host Python Script & PC Backend**
+* **focus:** Data gathering, Wi-Fi communication server/client, and host triggers.
+* **Tasks:**
+  * Expand the `psutil` script to track C: drive usage, disk read/write speeds, uptime, and top CPU/RAM processes.
+  * Set up API endpoints/routes in Python to serve dashboard data to the ESP32.
+  * Build a listener to catch the ESP32 button press and trigger a local PC screenshot using `pyautogui` or `mss`.
+
+### **Person 2: ESP32 Firmware, Wi-Fi, & Peripherals (Hardware/Input)**
+* **focus:** Microcontroller logic, Wi-Fi connectivity, rotary encoder, and LED alerts.
+* **Tasks:**
+  * Handle reliable Wi-Fi connection and auto-reconnect routines.
+  * Write interrupt/polling routines for the rotary encoder to track left/right rotation and button clicks.
+  * Program GPIO pins to drive an external LED that blinks red when CPU usage > 70%.
+  * Send HTTP/socket requests back to the PC script upon button clicks.
+
+### **Person 3: OLED UI Layout & Multi-Page Navigation**
+* **focus:** User interface design, screen layout, and page-flipping logic.
+* **Tasks:**
+  * Design the state machine for page switching (e.g., Page 1: CPU/RAM, Page 2: Network/Uptime, Page 3: Disk/Top Processes) driven by the rotary encoder input.
+  * Format clean, readable text layouts on the SSD1306 OLED display without overlapping.
+  * Map incoming JSON/query parameters dynamically to the active display page.
+
+---
+
+## 🛠️ Tech Stack
+* **Host PC:** Python (`psutil`, `requests`, `pyautogui`)
+* **Microcontroller:** ESP32
+* **Firmware:** MicroPython
+* **Simulation:** Wokwi Simulator (VS Code extension)
+* **Peripherals:** SSD1306 OLED Display, Rotary Encoder, Red LED
