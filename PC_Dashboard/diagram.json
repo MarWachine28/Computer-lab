@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "author": "U30-NDU - Dashboard Hardware",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -227.26,
+      "left": -18.97,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    { "type": "wokwi-ky-040", "id": "enc1", "top": 241.7, "left": -77.6, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -150, "left": -110, "attrs": { "color": "red" } },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -72,
+      "left": -86.95,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "oled1:VCC", "red", [ "v-20" ] ],
+    [ "esp:GND.1", "oled1:GND", "black", [ "v-30" ] ],
+    [ "esp:D22", "oled1:SCL", "yellow", [ "v-40" ] ],
+    [ "esp:D21", "oled1:SDA", "blue", [ "v-50" ] ],
+    [ "esp:3V3", "enc1:VCC", "red", [ "v20" ] ],
+    [ "esp:GND.2", "enc1:GND", "black", [ "v30" ] ],
+    [ "esp:D18", "enc1:DT", "green", [ "v40" ] ],
+    [ "esp:D19", "enc1:CLK", "orange", [ "v50" ] ],
+    [ "esp:D5", "enc1:SW", "purple", [ "v60" ] ],
+    [ "esp:D23", "r1:2", "gray", [ "v-60" ] ],
+    [ "r1:1", "led1:A", "red", [ "v0" ] ],
+    [ "led1:C", "esp:GND.1", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
