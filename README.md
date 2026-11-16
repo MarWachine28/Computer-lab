@@ -54,3 +54,18 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
 * **Firmware:** MicroPython
 * **Simulation:** Wokwi Simulator (VS Code extension)
 * **Peripherals:** SSD1306 OLED Display, Rotary Encoder, Red LED
+
+---
+
+### Detailed summary
+Created deploy, main and ssd130d. main.py is the main application file that runs on the ESP32. ssd1306.py is the supporting driver that allows the ESP32 to communicate with the OLED display, got it from the wokwi docs. deploy.py is basically for automating the deployment of the PC dashboard to the ESP32 sim; it checks that the required files (ssd1306.py and main.py) exist, connects to the ESP32 through Wokwi using mpremote instead of entering the prompts each time on bash or cmd, uploads ssd1306.py to the ESP32 and executes main.py to start the dashboard. the micropython.bin is the same one we use in class, also the wokwi.toml, didn't push those.
+
+### How to run the sim
+After all has been setup, do the following:
+* start the Wokwi ESP32 simulation.
+* Wait for the ESP32 to finish booting
+* Click inside the Wokwi REPL/serial console.
+* press Ctrl+A and confirm you see: raw REPL; CTRL-B to exit >
+* leave the simulator running
+* run deploy.py and then pc_monitor.py
+
