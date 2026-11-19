@@ -1,6 +1,9 @@
 import json
 import os
 import time
+from datetime import datetime 
+from pathlib import Path
+import mss
 import psutil
 import serial
 
@@ -10,7 +13,27 @@ _proc_cache = {}  # global cache for process info
 # Connect directly to the running Wokwi simulation serial server port
 SERIAL_PORT = "rfc2217://localhost:4000"
 
+# Take screenshot 
+def take_screenshot(folder_path: str, monitor: int = 1) -> str:
 
+  # File Setup 
+  output_folder = Path(folder_path)
+  output_folder.mkdir(parents=True, exist_ok=True) # Create the folder if it doesn't exist. Doesn't throw an error if it exists
+
+  timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")         
+  file_path = output_folder / f"screenshot_{timestamp}.png"
+
+  with mss.mss() as sct:
+    sct.shot(mon=monitor, output=str(file_path))
+
+  return str(file_path)
+
+# example usage
+# take_screenshot("./my_screenshots")
+                                    
+
+
+# converting bytes (size)
 def format_bytes(size):
   for unit in ["B", "KB", "MB", "GB", "TB"]:
     if size < 1024.0:
@@ -18,7 +41,7 @@ def format_bytes(size):
     size /= 1024
   return f"{size:.2f} PB"
 
-
+# converting seconds
 def format_time(seconds):
   for unit in ["seconds", "minutes", "hours", "days"]:
     if seconds < 60.0:
@@ -26,7 +49,7 @@ def format_time(seconds):
     seconds /= 60
   return f"{seconds:.2f} weeks"
 
-
+# collect system data
 def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
   cpu = psutil.cpu_percent(interval=None)
   ram = psutil.virtual_memory()
