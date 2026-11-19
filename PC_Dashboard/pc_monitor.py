@@ -3,22 +3,61 @@ import os
 import time
 from datetime import datetime 
 from pathlib import Path
+import ctypes
 import mss
 import psutil
 import serial
 
 UPDATE_INTERVAL = 0.5  # seconds
+FOLDER_PATH = "./my_screenshots"
 _proc_cache = {}  # global cache for process info
 
 # Connect directly to the running Wokwi simulation serial server port
 SERIAL_PORT = "rfc2217://localhost:4000"
 
-# Take screenshot 
+
+# ===========================================================
+# Windows Virtual-Key Constants
+# ===========================================================
+# Microsofts Virtual Key hex codes for simulation
+# physical media/volume buttons presses via Windows user32.dll
+
+VK_VOLUME_UP = 0xAF
+VK_VOLUME_DOWN = 0xAE
+VK_VOLUME_MUTE = 0xAD
+VK_MEDIA_NEXT_TRACK = 0xB0
+VK_MEDIA_PREV_TRACK = 0xB1
+VK_MEDIA_STOP = 0xB2
+VK_MEDIA_PLAY_PAUSE = 0xB3
+
+# tells when a key is being released (pushing key is represented by 0 as third arg)
+KEYEVENTF_KEYUP = 0x0002 
+
+# loads windows built in user32.dll system library so the script can call native Windows OS functions 
+user32 = ctypes.windll.user32 
+
+
+def tap_virtual_keys(vk_code: int):
+  """ Simulates pressing and releasing a windows media/vol key. """
+  # press
+  user32.keybd_event(vk_code, 0, 0, 0) 
+
+  time.sleep(0.03)
+  # release
+  user32.keybd_event(vk_code, 0, KEYEVENTF_KEYUP, 0)
+
+
 def take_screenshot(folder_path: str, monitor: int = 1) -> str:
+  """
+  Captures a screenshot and saves in ./my_screenshots.
+
+  monitor: index to capture (1 = primary monitor, 0 = all monitors).
+  """
 
   # File Setup 
   output_folder = Path(folder_path)
-  output_folder.mkdir(parents=True, exist_ok=True) # Create the folder if it doesn't exist. Doesn't throw an error if it exists
+  # Create the folder if it doesn't exist. Doesn't throw an error if it exists
+  output_folder.mkdir(parents=True, exist_ok=True) 
 
   timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")         
   file_path = output_folder / f"screenshot_{timestamp}.png"
@@ -28,29 +67,73 @@ def take_screenshot(folder_path: str, monitor: int = 1) -> str:
 
   return str(file_path)
 
+
+# Map commands directly to actions in a dictionary 
+"""
+ Wrapping Lambda helps so that when the dictionary is created at startup
+ it doesn't just run the actions immediately, rather packages it into a standby function and stored in dict  
+ Lock workstation doesn't need lambda since it takes no args, can pass function object without parenthesis 
+"""
+COMMANDS = {
+  "VOL_UP": lambda: tap_virtual_keys(VK_VOLUME_UP),
+  "VOL_DOWN": lambda: tap_virtual_keys(VK_VOLUME_DOWN),
+  "MUTE": lambda: tap_virtual_keys(VK_VOLUME_MUTE),
+  "NEXT": lambda: tap_virtual_keys(VK_MEDIA_NEXT_TRACK),
+  "PREV": lambda: tap_virtual_keys(VK_MEDIA_PREV_TRACK),
+  "PLAY_PAUSE": lambda: tap_virtual_keys(VK_MEDIA_PLAY_PAUSE),
+  "STOP": lambda: tap_virtual_keys(VK_MEDIA_STOP),
+  "SNAPSHOT": lambda: take_screenshot("./my_screenshots"),
+  "LOCK": user32.LockWorkStation,
+}
+
+
+def execute_pc_command(command: str) -> bool:
+  """ Returns true when a command is executed successfully. """
+  action = COMMANDS.get(command.upper())
+
+  if not action: 
+    return False
+  try:
+    action()
+    return True
+  except Exception:
+    return False
+
+""" 
 # example usage
-# take_screenshot("./my_screenshots")
-                                    
+execute_pc_command("Vol_up")
+execute_pc_command("snapshot")
+execute_pc_command("Next")
+"""       
 
-
-# converting bytes (size)
+# ===========================================================
+# Unit conversion
+# ===========================================================
 def format_bytes(size):
+  """ converting bytes (size) """
+
   for unit in ["B", "KB", "MB", "GB", "TB"]:
     if size < 1024.0:
       return f"{size:.2f} {unit}"
     size /= 1024
   return f"{size:.2f} PB"
 
-# converting seconds
+
 def format_time(seconds):
+  """ converting seconds """
+
   for unit in ["seconds", "minutes", "hours", "days"]:
     if seconds < 60.0:
       return f"{seconds:.2f} {unit}"
     seconds /= 60
   return f"{seconds:.2f} weeks"
 
-# collect system data
+# ===========================================================
+# System data helpers
+# ===========================================================
 def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
+  """ Collects system data """
+
   cpu = psutil.cpu_percent(interval=None)
   ram = psutil.virtual_memory()
   uptime = time.time() - psutil.boot_time()
@@ -152,7 +235,9 @@ def main():
     )
     return
 
-  # Prime readings
+# ===========================================================
+# Prime readings
+# ===========================================================
   psutil.cpu_percent(interval=None)
   prev_net = psutil.net_io_counters()
   last_bytes_sent = prev_net.bytes_sent
