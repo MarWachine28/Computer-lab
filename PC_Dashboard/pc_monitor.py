@@ -69,11 +69,6 @@ def take_screenshot(folder_path: str, monitor: int = 1) -> str:
 
 
 # Map commands directly to actions in a dictionary 
-"""
- Wrapping Lambda helps so that when the dictionary is created at startup
- it doesn't just run the actions immediately, rather packages it into a standby function and stored in dict  
- Lock workstation doesn't need lambda since it takes no args, can pass function object without parenthesis 
-"""
 COMMANDS = {
   "VOL_UP": lambda: tap_virtual_keys(VK_VOLUME_UP),
   "VOL_DOWN": lambda: tap_virtual_keys(VK_VOLUME_DOWN),
@@ -85,6 +80,11 @@ COMMANDS = {
   "SNAPSHOT": lambda: take_screenshot("./my_screenshots"),
   "LOCK": user32.LockWorkStation,
 }
+"""
+ Wrapping Lambda helps so that when the dictionary is created at startup
+ it doesn't just run the actions immediately, rather packages it into a standby function and stored in dict  
+ Lock workstation doesn't need lambda since it takes no args, can pass function object without parenthesis 
+"""
 
 
 def execute_pc_command(command: str) -> bool:
