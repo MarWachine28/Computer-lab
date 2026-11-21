@@ -1,15 +1,17 @@
+import ctypes
 import json
 import os
+import sqlite3
 import time
-from datetime import datetime 
+from datetime import datetime
 from pathlib import Path
-import ctypes
 import mss
 import psutil
 import serial
 
 UPDATE_INTERVAL = 0.5  # seconds
 FOLDER_PATH = "./my_screenshots"
+DB_PATH = "./action_history.db"
 _proc_cache = {}  # global cache for process info
 
 # Connect directly to the running Wokwi simulation serial server port
@@ -19,9 +21,6 @@ SERIAL_PORT = "rfc2217://localhost:4000"
 # ===========================================================
 # Windows Virtual-Key Constants
 # ===========================================================
-# Microsofts Virtual Key hex codes for simulation
-# physical media/volume buttons presses via Windows user32.dll
-
 VK_VOLUME_UP = 0xAF
 VK_VOLUME_DOWN = 0xAE
 VK_VOLUME_MUTE = 0xAD
@@ -29,37 +28,33 @@ VK_MEDIA_NEXT_TRACK = 0xB0
 VK_MEDIA_PREV_TRACK = 0xB1
 VK_MEDIA_STOP = 0xB2
 VK_MEDIA_PLAY_PAUSE = 0xB3
+VK_CONTROL = 0x11
 
-# tells when a key is being released (pushing key is represented by 0 as third arg)
-KEYEVENTF_KEYUP = 0x0002 
+KEYEVENTF_KEYUP = 0x0002
 
-# loads windows built in user32.dll system library so the script can call native Windows OS functions 
-user32 = ctypes.windll.user32 
+user32 = ctypes.windll.user32
 
 
 def tap_virtual_keys(vk_code: int):
-  """ Simulates pressing and releasing a windows media/vol key. """
-  # press
-  user32.keybd_event(vk_code, 0, 0, 0) 
-
+  """Simulates pressing and releasing a Windows media/volume key."""
+  user32.keybd_event(vk_code, 0, 0, 0)
   time.sleep(0.03)
-  # release
   user32.keybd_event(vk_code, 0, KEYEVENTF_KEYUP, 0)
 
+def send_ctrl_s():
+  """Simulates pressing Ctrl+S to save in the active window."""
+  user32.keybd_event(VK_CONTROL, 0, 0, 0)
+  user32.keybd_event(ord("S"), 0, 0, 0)
+  time.sleep(0.03)
+  user32.keybd_event(ord("S"), 0, KEYEVENTF_KEYUP, 0)
+  user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
 
 def take_screenshot(folder_path: str, monitor: int = 1) -> str:
-  """
-  Captures a screenshot and saves in ./my_screenshots.
-
-  monitor: index to capture (1 = primary monitor, 0 = all monitors).
-  """
-
-  # File Setup 
+  """Captures a screenshot and saves in folder_path."""
   output_folder = Path(folder_path)
-  # Create the folder if it doesn't exist. Doesn't throw an error if it exists
-  output_folder.mkdir(parents=True, exist_ok=True) 
+  output_folder.mkdir(parents=True, exist_ok=True)
 
-  timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")         
+  timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
   file_path = output_folder / f"screenshot_{timestamp}.png"
 
   with mss.mss() as sct:
@@ -68,30 +63,24 @@ def take_screenshot(folder_path: str, monitor: int = 1) -> str:
   return str(file_path)
 
 
-# Map commands directly to actions in a dictionary 
 COMMANDS = {
-  "VOL_UP": lambda: tap_virtual_keys(VK_VOLUME_UP),
-  "VOL_DOWN": lambda: tap_virtual_keys(VK_VOLUME_DOWN),
-  "MUTE": lambda: tap_virtual_keys(VK_VOLUME_MUTE),
-  "NEXT": lambda: tap_virtual_keys(VK_MEDIA_NEXT_TRACK),
-  "PREV": lambda: tap_virtual_keys(VK_MEDIA_PREV_TRACK),
-  "PLAY_PAUSE": lambda: tap_virtual_keys(VK_MEDIA_PLAY_PAUSE),
-  "STOP": lambda: tap_virtual_keys(VK_MEDIA_STOP),
-  "SNAPSHOT": lambda: take_screenshot("./my_screenshots"),
-  "LOCK": user32.LockWorkStation,
+    "VOL_UP": lambda: tap_virtual_keys(VK_VOLUME_UP),
+    "VOL_DOWN": lambda: tap_virtual_keys(VK_VOLUME_DOWN),
+    "MUTE": lambda: tap_virtual_keys(VK_VOLUME_MUTE),
+    "NEXT": lambda: tap_virtual_keys(VK_MEDIA_NEXT_TRACK),
+    "PREV": lambda: tap_virtual_keys(VK_MEDIA_PREV_TRACK),
+    "PLAY_PAUSE": lambda: tap_virtual_keys(VK_MEDIA_PLAY_PAUSE),
+    "STOP": lambda: tap_virtual_keys(VK_MEDIA_STOP),
+    "SNAPSHOT": lambda: take_screenshot(FOLDER_PATH),
+    "SAVE": send_ctrl_s,
+    "LOCK": user32.LockWorkStation,
 }
-"""
- Wrapping Lambda helps so that when the dictionary is created at startup
- it doesn't just run the actions immediately, rather packages it into a standby function and stored in dict  
- Lock workstation doesn't need lambda since it takes no args, can pass function object without parenthesis 
-"""
 
 
 def execute_pc_command(command: str) -> bool:
-  """ Returns true when a command is executed successfully. """
+  """Returns True when a command is executed successfully."""
   action = COMMANDS.get(command.upper())
-
-  if not action: 
+  if not action:
     return False
   try:
     action()
@@ -99,19 +88,192 @@ def execute_pc_command(command: str) -> bool:
   except Exception:
     return False
 
-""" 
-# example usage
-execute_pc_command("Vol_up")
-execute_pc_command("snapshot")
-execute_pc_command("Next")
-"""       
+
+# ===========================================================
+# Action History & Event Logging (SQLite)
+# ===========================================================
+def init_db(db_path: str = DB_PATH):
+  """Creates the action_logs table if it does not already exist."""
+  conn = sqlite3.connect(db_path)
+  try:
+    conn.execute("""
+            CREATE TABLE IF NOT EXISTS action_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT NOT NULL,
+                source TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                command TEXT,
+                outcome TEXT NOT NULL,
+                details TEXT
+            )
+        """)
+    conn.commit()
+  finally:
+    conn.close()
+
+
+def log_event(
+    source: str,
+    event_type: str,
+    outcome: str,
+    command: str = None,
+    details: str = None,
+    db_path: str = DB_PATH,
+) -> dict:
+  """Records an event in SQLite and returns the saved entry."""
+  entry = {
+      "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+      "source": source,
+      "event_type": event_type,
+      "command": command or "",
+      "outcome": outcome,
+      "details": details or "",
+  }
+  conn = sqlite3.connect(db_path)
+  try:
+    conn.execute(
+        """
+            INSERT INTO action_logs (timestamp, source, event_type, command, outcome, details)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            entry["timestamp"],
+            entry["source"],
+            entry["event_type"],
+            entry["command"],
+            entry["outcome"],
+            entry["details"],
+        ),
+    )
+    conn.commit()
+  finally:
+    conn.close()
+  return entry
+
+
+def get_action_stats(db_path: str = DB_PATH) -> dict:
+  """Returns total, successful, and failed action counts."""
+  conn = sqlite3.connect(db_path)
+  try:
+    cur = conn.cursor()
+    total = cur.execute("SELECT COUNT(*) FROM action_logs").fetchone()[0]
+    success = cur.execute(
+        "SELECT COUNT(*) FROM action_logs WHERE outcome = 'SUCCESS'"
+    ).fetchone()[0]
+    failed = cur.execute(
+        "SELECT COUNT(*) FROM action_logs WHERE outcome = 'FAILED'"
+    ).fetchone()[0]
+  finally:
+    conn.close()
+  return {"total": total, "success": success, "failed": failed}
+
+
+def get_recent_actions(limit: int = 5, db_path: str = DB_PATH) -> list:
+  """Returns the most recent logged events."""
+  conn = sqlite3.connect(db_path)
+  try:
+    cur = conn.cursor()
+    rows = cur.execute(
+        """
+            SELECT timestamp, source, event_type, command, outcome, details
+            FROM action_logs
+            ORDER BY id DESC
+            LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+  finally:
+    conn.close()
+
+  return [
+      {
+          "timestamp": r[0],
+          "source": r[1],
+          "event_type": r[2],
+          "command": r[3],
+          "outcome": r[4],
+          "details": r[5],
+      }
+      for r in rows
+  ]
+
+
+# ===========================================================
+# Incoming Serial Event Listener
+# ===========================================================
+def handle_esp32_message(payload: dict):
+  """Processes a decoded JSON event sent from the ESP32."""
+  event_type = str(payload.get("event", "esp32_event"))
+  command = payload.get("command")
+  direction = payload.get("direction")
+
+  if command:
+    ok = execute_pc_command(str(command))
+    outcome = "SUCCESS" if ok else "FAILED"
+    detail = f"cmd={command}" if ok else f"unknown_or_failed_cmd={command}"
+    log_event(
+        source="ESP32",
+        event_type=event_type,
+        command=str(command).upper(),
+        outcome=outcome,
+        details=detail,
+    )
+  else:
+    detail = f"direction={direction}" if direction else json.dumps(payload)
+    log_event(
+        source="ESP32",
+        event_type=event_type,
+        command="",
+        outcome="SUCCESS",
+        details=detail,
+    )
+
+
+def poll_serial_events(ser):
+  """Reads any complete JSON lines waiting on the serial port without blocking."""
+  try:
+    waiting = getattr(ser, "in_waiting", 0)
+  except Exception:
+    waiting = 1
+
+  if not waiting:
+    return
+
+  try:
+    raw_line = ser.readline()
+  except Exception as e:
+    log_event(
+        source="SERIAL",
+        event_type="serial_read",
+        outcome="FAILED",
+        details=str(e),
+    )
+    return
+
+  if not raw_line:
+    return
+
+  text = raw_line.decode("utf-8", errors="ignore").strip()
+  if not text or not text.startswith("{"):
+    return
+
+  try:
+    data = json.loads(text)
+    if isinstance(data, dict) and ("event" in data or "command" in data):
+      handle_esp32_message(data)
+  except json.JSONDecodeError as e:
+    log_event(
+        source="ESP32",
+        event_type="malformed_json",
+        outcome="FAILED",
+        details=f"{e} | raw={text[:80]}",
+    )
+
 
 # ===========================================================
 # Unit conversion
 # ===========================================================
 def format_bytes(size):
-  """ converting bytes (size) """
-
   for unit in ["B", "KB", "MB", "GB", "TB"]:
     if size < 1024.0:
       return f"{size:.2f} {unit}"
@@ -120,20 +282,17 @@ def format_bytes(size):
 
 
 def format_time(seconds):
-  """ converting seconds """
-
   for unit in ["seconds", "minutes", "hours", "days"]:
     if seconds < 60.0:
       return f"{seconds:.2f} {unit}"
     seconds /= 60
   return f"{seconds:.2f} weeks"
 
+
 # ===========================================================
 # System data helpers
 # ===========================================================
 def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
-  """ Collects system data """
-
   cpu = psutil.cpu_percent(interval=None)
   ram = psutil.virtual_memory()
   uptime = time.time() - psutil.boot_time()
@@ -221,23 +380,34 @@ def clear_screen():
 
 
 def main():
+  init_db()
   print("========================================================")
   print("                 PC Dashboard + Control                 ")
   print("========================================================")
   print(f"Connecting to Wokwi simulation at {SERIAL_PORT}...")
 
   try:
-    ser = serial.serial_for_url(SERIAL_PORT, baudrate=115200, timeout=1)
+    ser = serial.serial_for_url(SERIAL_PORT, baudrate=115200, timeout=0.05)
     print("Connected to ESP32 Serial Stream successfully!")
+    log_event(
+        source="SERIAL",
+        event_type="connect",
+        outcome="SUCCESS",
+        details=SERIAL_PORT,
+    )
   except Exception as e:
     print(
         f"Failed to connect to serial port: {e}. Make sure Wokwi is running."
     )
+    log_event(
+        source="SERIAL",
+        event_type="connect",
+        outcome="FAILED",
+        details=str(e),
+    )
     return
 
-# ===========================================================
-# Prime readings
-# ===========================================================
+  # Prime readings
   psutil.cpu_percent(interval=None)
   prev_net = psutil.net_io_counters()
   last_bytes_sent = prev_net.bytes_sent
@@ -261,6 +431,9 @@ def main():
   try:
     while True:
       now = time.time()
+
+      # Continuously check for incoming events from the ESP32
+      poll_serial_events(ser)
 
       if now - last_send_time >= UPDATE_INTERVAL:
         dt = now - last_counter_time
@@ -307,8 +480,16 @@ def main():
         try:
           data_line = json.dumps(payload) + "\n"
           ser.write(data_line.encode("utf-8"))
-        except Exception:
-          pass
+        except Exception as e:
+          log_event(
+              source="SERIAL",
+              event_type="telemetry_send",
+              outcome="FAILED",
+              details=str(e),
+          )
+
+        stats = get_action_stats()
+        recent = get_recent_actions(limit=3)
 
         # Terminal UI
         clear_screen()
@@ -341,6 +522,17 @@ def main():
             f" {top_proc_data['top_ram_name'][:18]:<18}"
             f" ({top_proc_data['top_ram_mb']:5.1f} MB)"
         )
+        print("-" * 56)
+        print(
+            f"Action Log -> Total: {stats['total']} | OK: {stats['success']} |"
+            f" Fail: {stats['failed']}"
+        )
+        for item in recent:
+          cmd_part = f" [{item['command']}]" if item["command"] else ""
+          print(
+              f"  [{item['timestamp']}] {item['source']}/{item['event_type']}"
+              f"{cmd_part} -> {item['outcome']}"
+          )
         print("========================================================")
         print("Press Ctrl+C to exit.")
 

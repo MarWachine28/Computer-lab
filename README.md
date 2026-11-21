@@ -69,3 +69,5 @@ After all has been setup, do the following:
 * leave the simulator running
 * run deploy.py and then pc_monitor.py
 
+---
+Implemented two-way serial controls, RGB health status, and SQLite event logging. Added the rotary encoder action menu and SAVE (Ctrl+S) command support in pc_monitor.py and main.py: Log ESP32/serial events and command outcomes to SQLite and update diagram.json and firmware with RGB LED health indicators and Wi-Fi auto-reconnect

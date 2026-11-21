@@ -7,17 +7,39 @@
     {
       "type": "board-ssd1306",
       "id": "oled1",
-      "top": -227.26,
-      "left": -18.97,
+      "top": -160.06,
+      "left": -9.37,
       "attrs": { "i2cAddress": "0x3c" }
     },
-    { "type": "wokwi-ky-040", "id": "enc1", "top": 241.7, "left": -77.6, "attrs": {} },
-    { "type": "wokwi-led", "id": "led1", "top": -150, "left": -110, "attrs": { "color": "red" } },
+    { "type": "wokwi-ky-040", "id": "enc1", "top": 203.3, "left": -144.8, "attrs": {} },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb1",
+      "top": -150,
+      "left": -150,
+      "attrs": { "common": "cathode" }
+    },
     {
       "type": "wokwi-resistor",
-      "id": "r1",
+      "id": "r_red",
       "top": -72,
-      "left": -86.95,
+      "left": -211.75,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_green",
+      "top": -62.4,
+      "left": -173.35,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_blue",
+      "top": -70,
+      "left": -140,
       "rotate": 90,
       "attrs": { "value": "220" }
     }
@@ -31,12 +53,16 @@
     [ "esp:D21", "oled1:SDA", "blue", [ "v-50" ] ],
     [ "esp:3V3", "enc1:VCC", "red", [ "v20" ] ],
     [ "esp:GND.2", "enc1:GND", "black", [ "v30" ] ],
-    [ "esp:D18", "enc1:DT", "green", [ "v40" ] ],
-    [ "esp:D19", "enc1:CLK", "orange", [ "v50" ] ],
+    [ "esp:D19", "enc1:CLK", "orange", [ "v40" ] ],
+    [ "esp:D18", "enc1:DT", "green", [ "v50" ] ],
     [ "esp:D5", "enc1:SW", "purple", [ "v60" ] ],
-    [ "esp:D23", "r1:2", "gray", [ "v-60" ] ],
-    [ "r1:1", "led1:A", "red", [ "v0" ] ],
-    [ "led1:C", "esp:GND.1", "black", [ "v0" ] ]
+    [ "rgb1:COM", "esp:GND.1", "black", [ "v0" ] ],
+    [ "rgb1:R", "r_red:1", "red", [ "v0" ] ],
+    [ "rgb1:G", "r_green:1", "green", [ "v0" ] ],
+    [ "rgb1:B", "r_blue:1", "blue", [ "v0" ] ],
+    [ "r_red:2", "esp:D27", "red", [ "v0" ] ],
+    [ "r_green:2", "esp:D26", "green", [ "v0" ] ],
+    [ "r_blue:2", "esp:D25", "blue", [ "v0" ] ]
   ],
   "dependencies": {}
 }
