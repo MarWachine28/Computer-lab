@@ -254,5 +254,7 @@ def serve_screenshot(filename):
 if __name__ == "__main__":
   worker = threading.Thread(target=telemetry_and_serial_worker, daemon=True)
   worker.start()
-  print("Web Dashboard running at http://127.0.0.1:5000")
-  app.run(host="0.0.0.0", port=5000, debug=False)
+  print("Web Dashboard running at http://127.0.0.1:5001")
+  app.run(host="127.0.0.1", port=5001, debug=False)
+# Port 5001: avoids whatever is sitting on 5000.
+# host="127.0.0.1": only your own PC can open the dashboard

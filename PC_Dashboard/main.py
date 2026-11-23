@@ -157,7 +157,7 @@ def render_display():
     oled.text(
         f"CPU:{metrics.get('cpu', 0)}% RAM:{metrics.get('ram', 0)}%", 0, 12
     )
-    oled.text(f"D:{metrics.get('disk_d', '0B/s')}", 0, 23)
+    oled.text(f"D:{metrics.get('net_d', '0B/s')}", 0, 23)
     oled.text(f"U:{metrics.get('net_u', '0B/s')}", 0, 34)
     oled.text(f"Up:{metrics.get('uptime', '0m')}", 0, 45)
     oled.text("Hold=PC Ctrls", 0, 55)

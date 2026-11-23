@@ -5,3 +5,5 @@ pathlib
 ctypes
 os
 mss
+flask
+pyserial

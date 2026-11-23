@@ -1,373 +1,408 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESP32 Wireless PC Dashboard</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --green: #22c55e;
-      --yellow: #eab308;
-      --red: #ef4444;
-      --accent: #38bdf8;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 20px;
-    }
-    .container { max-width: 1200px; margin: 0 auto; }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .badges { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .badge {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      background: var(--card);
-      border: 1px solid var(--border);
-    }
-    .health-LOW { color: var(--green); border-color: var(--green); }
-    .health-MED { color: var(--yellow); border-color: var(--yellow); }
-    .health-HIGH { color: var(--red); border-color: var(--red); }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS-OS // Rotary PC Telemetry & Control Deck</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Dashboard Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-    }
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        hud: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#070b14',
+                        panel: '#0c1322',
+                        cyanGlow: '#00f0ff',
+                        amberGlow: '#f59e0b',
+                        roseGlow: '#f43f5e',
+                        emeraldGlow: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .card.hidden { display: none; }
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-    .metric-big { font-size: 1.85rem; font-weight: 700; margin-bottom: 6px; }
-    .sub { color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
-    .bar-bg {
-      width: 100%;
-      height: 8px;
-      background: #0f172a;
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 8px 0;
-    }
-    .bar-fill {
-      height: 100%;
-      background: var(--accent);
-      transition: width 0.3s ease;
-    }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      gap: 10px;
-    }
-    button {
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: border-color 0.15s, transform 0.05s;
-    }
-    button:hover { border-color: var(--accent); }
-    button:active { transform: scale(0.98); }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { color: var(--muted); font-weight: 600; }
-    .ok { color: var(--green); font-weight: 600; }
-    .fail { color: var(--red); font-weight: 600; }
-
-    .shot-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .shot-grid img {
-      width: 100%;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      display: block;
-    }
-  </style>
+    
 </head>
-<body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>ESP32 Wireless PC Dashboard</h1>
-        <div class="sub">Uptime: <strong id="uptime">--</strong></div>
-      </div>
-      <div class="badges">
-        <span id="serial-badge" class="badge">ESP32 Serial: Checking...</span>
-        <span id="health-badge" class="badge health-LOW">Health: LOW</span>
-      </div>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Top Website Title / Mode Switcher -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+        <div class="flex items-center gap-2.5">
+            <div id="connLed" class="w-2.5 h-2.5 rounded-full bg-cyanGlow animate-pulse shadow-[0_0_10px_#00f0ff]"></div>
+            <h1 class="font-hud text-sm sm:text-base tracking-widest text-slate-200 uppercase">
+                NEXUS<span class="text-cyanGlow font-bold">//DECK</span> <span class="text-xs text-slate-500 font-mono hidden sm:inline">v2.4 TELEMETRY &amp; ENCODER</span>
+            </h1>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+            <span id="hostBadge" class="px-2 py-1 rounded bg-slate-900/90 border border-slate-800 flex items-center gap-1.5">
+                <span id="hostDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="hostStatusText">LINK: STANDBY</span>
+            </span>
+            <button id="quickToggleControlsBtn" class="px-2.5 py-1 rounded bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 transition cursor-pointer">
+                PC Controls [Hold Knob]
+            </button>
+        </div>
     </header>
 
-    <!-- 4-Page Filter -->
-    <div class="tabs">
-      <button class="tab-btn active" data-page="all" onclick="setPageFilter('all', this)">All Views</button>
-      <button class="tab-btn" data-page="1" onclick="setPageFilter('1', this)">1: Overview</button>
-      <button class="tab-btn" data-page="2" onclick="setPageFilter('2', this)">2: Performance</button>
-      <button class="tab-btn" data-page="3" onclick="setPageFilter('3', this)">3: Network</button>
-      <button class="tab-btn" data-page="4" onclick="setPageFilter('4', this)">4: System Health</button>
-    </div>
+    <!-- Main Workbench Container: OLED Display + Physical Rotary Knob Deck -->
+    <main class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
 
-    <!-- 4-Page Telemetry Cards -->
-    <div class="grid">
-      <!-- Page 1: Homepage / Overview -->
-      <div class="card" data-page="1">
-        <h2>[1/4] Overview — CPU & RAM</h2>
-        <div class="metric-big" id="ov-cpu-ram">0% / 0%</div>
-        <div class="bar-bg"><div class="bar-fill" id="cpu-bar" style="width:0%"></div></div>
-        <div class="sub">
-          RAM: <span id="ram-gb">0 / 0 GB</span> (<span id="ram-pct">0%</span>)<br />
-          Net Down: <strong id="ov-net-down">0.0B/s</strong> · Up: <strong id="ov-net-up">0.0B/s</strong>
-        </div>
-      </div>
+        <!-- LEFT / TOP: EMBEDDED OLED HUD SCREEN -->
+        <section class="lg:col-span-7 w-full flex flex-col items-center">
+            <div class="w-full max-w-xl rounded-2xl p-2 sm:p-3 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border border-slate-700/80 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_35px_rgba(0,240,255,0.08)]">
+                
+                <!-- Inner OLED Display Viewport -->
+                <div id="oledScreen" class="relative w-full h-[460px] sm:h-[490px] rounded-xl bg-[#070c17] border border-cyan-500/30 overflow-hidden flex flex-col justify-between p-4 sm:p-5 oled-scanlines">
+                    
+                    <!-- Camera Flash Overlay -->
+                    <div id="snapshotFlash" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-50"></div>
 
-      <!-- Page 2: Performance -->
-      <div class="card" data-page="2">
-        <h2>[2/4] Performance — Freq & Disk</h2>
-        <div class="metric-big" id="cpu-freq">0.0 GHz</div>
-        <div class="sub">
-          C: Drive: <span id="disk-gb">0 / 0 GB</span> (<span id="disk-pct">0%</span>)<br />
-          Disk Read: <strong id="disk-read">0.0B/s</strong><br />
-          Disk Write: <strong id="disk-write">0.0B/s</strong>
-        </div>
-      </div>
+                    <!-- Toast Notification Banner -->
+                    <div id="hudToast" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-slate-900/95 border border-cyan-400/60 text-cyan-300 font-mono text-xs tracking-wider shadow-[0_0_20px_rgba(0,240,255,0.3)] opacity-0 transition-all duration-300 flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-cyanGlow"></i>
+                        <span id="hudToastText">ACTION EXECUTED</span>
+                    </div>
 
-      <!-- Page 3: Network -->
-      <div class="card" data-page="3">
-        <h2>[3/4] Network — Speeds & Totals</h2>
-        <div class="metric-big" id="net-down">0.0B/s</div>
-        <div class="sub">
-          Upload Speed: <strong id="net-up">0.0B/s</strong><br />
-          Total RX: <strong id="net-rx">0.0B</strong><br />
-          Total TX: <strong id="net-tx">0.0B</strong>
-        </div>
-      </div>
+                    <!-- LOCK PC OVERLAY -->
+                    <div id="lockScreenOverlay" class="hidden absolute inset-0 z-40 bg-[#050912]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+                        <div class="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/50 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(244,63,94,0.25)]">
+                            <i data-lucide="lock" class="w-8 h-8 text-rose-400"></i>
+                        </div>
+                        <h2 class="font-hud text-xl tracking-widest text-rose-400 text-glow-rose mb-1">WORKSTATION LOCKED</h2>
+                        <p class="font-mono text-xs text-slate-400 mb-6">WIN+L SIGNAL SENT TO HOST PC</p>
+                        <button id="unlockPcBtn" class="px-5 py-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400 text-cyan-300 font-hud text-xs tracking-widest uppercase transition cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+                            Unlock Session
+                        </button>
+                    </div>
 
-      <!-- Page 4: System Health -->
-      <div class="card" data-page="4">
-        <h2>[4/4] System Health — Top Procs</h2>
-        <div class="metric-big" id="health-level">LOW</div>
-        <div class="sub">
-          Top CPU: <strong id="top-cpu">N/A</strong><br />
-          Top RAM: <strong id="top-ram">N/A</strong>
-        </div>
-      </div>
-    </div>
+                    <!-- SCREEN TOP HEADER -->
+                    <div class="flex items-center justify-between border-b border-cyan-500/25 pb-2.5 z-10">
+                        <div class="flex items-center gap-2.5">
+                            <span id="pageNumberBadge" class="font-hud font-bold text-lg sm:text-xl text-cyanGlow text-glow-cyan">1</span>
+                            <h2 id="pageTitle" class="font-hud font-semibold text-sm sm:text-base tracking-wider text-slate-100 uppercase">HOME PAGE (OVERVIEW)</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="muteStatusBadge" class="hidden px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/50 text-rose-400 font-mono text-[10px] font-bold">MUTED</span>
+                            <div class="flex gap-1">
+                                <span class="w-2 h-1.5 rounded-xs bg-cyanGlow/80"></span>
+                                <span class="w-2 h-1.5 rounded-xs bg-amberGlow/80"></span>
+                            </div>
+                        </div>
+                    </div>
 
-    <!-- Remote PC Controls -->
-    <div class="card" style="margin-bottom:20px;">
-      <h2>Remote PC Controls (Logged to SQLite)</h2>
-      <div class="controls">
-        <button onclick="sendCmd('VOL_DOWN')">Vol -</button>
-        <button onclick="sendCmd('VOL_UP')">Vol +</button>
-        <button onclick="sendCmd('MUTE')">Mute</button>
-        <button onclick="sendCmd('PLAY_PAUSE')">Play / Pause</button>
-        <button onclick="sendCmd('STOP')">Stop</button>
-        <button onclick="sendCmd('PREV')">Prev Track</button>
-        <button onclick="sendCmd('NEXT')">Next Track</button>
-        <button onclick="sendCmd('SNAPSHOT')">Screenshot</button>
-        <button onclick="sendCmd('SAVE')">Save (Ctrl+S)</button>
-        <button onclick="sendCmd('LOCK')">Lock PC</button>
-      </div>
-    </div>
+                    <!-- SCREEN MAIN CONTENT AREA (Pages 1-4) -->
+                    <div id="pagesContainer" class="relative flex-1 my-3 overflow-hidden z-10">
+                        
+                        <!-- PAGE 1: HOME PAGE (OVERVIEW) -->
+                        <div id="page-1" class="page-view absolute inset-0 flex flex-col justify-between gap-2 transition-all duration-300 opacity-100 translate-x-0">
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">CPU</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p1-cpu-val" class="hud-value ">26.3%</span>
+                                    <canvas id="spark-p1-cpu" width="76" height="22" class="rounded"></canvas>
+                                </div>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">RAM</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p1-ram-val" class="hud-value ">12.3 GB</span>
+                                    <div id="p1-ram-bars" class="flex gap-0.5 h-4 items-end"></div>
+                                </div>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">DOWNLOAD</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p1-dl-val" class="font-mono font-bold text-base sm:text-lg text-amberGlow text-glow-amber">14.8 MB/s</span>
+                                    <canvas id="spark-p1-dl" width="76" height="22" class="rounded"></canvas>
+                                </div>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">UPLOAD</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p1-ul-val" class="font-mono font-bold text-base sm:text-lg text-amberGlow text-glow-amber">3.42 MB/s</span>
+                                    <canvas id="spark-p1-ul" width="76" height="22" class="rounded"></canvas>
+                                </div>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">UPTIME</span>
+                                <span id="p1-uptime-val" class="font-mono font-bold text-base sm:text-lg text-cyanGlow tracking-widest text-glow-cyan">04:18:52:09</span>
+                            </div>
+                        </div>
 
-    <!-- SQLite History + Screenshots -->
-    <div class="two-col">
-      <div class="card">
-        <h2>
-          Action History (SQLite) —
-          Total: <span id="stat-total">0</span> |
-          OK: <span id="stat-ok" class="ok">0</span> |
-          Fail: <span id="stat-fail" class="fail">0</span>
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Source</th>
-              <th>Event</th>
-              <th>Command</th>
-              <th>Outcome</th>
-            </tr>
-          </thead>
-          <tbody id="log-body"></tbody>
-        </table>
-      </div>
+                        <!-- PAGE 2: PERFORMANCE -->
+                        <div id="page-2" class="page-view absolute inset-0 flex flex-col justify-between gap-2.5 transition-all duration-300 opacity-0 translate-x-8 pointer-events-none">
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">CPU FREQ</span>
+                                <span id="p2-freq-val" class="hud-value ">4.45 GHz</span>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">DISK READ</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p2-read-val" class="font-mono font-bold text-base sm:text-lg text-cyanGlow">142 MB/s</span>
+                                    <canvas id="spark-p2-read" width="76" height="22"></canvas>
+                                </div>
+                            </div>
+                            <div class="hud-card hud-row">
+                                <span class="hud-label ">DISK WRITE</span>
+                                <div class="flex items-center gap-3">
+                                    <span id="p2-write-val" class="font-mono font-bold text-base sm:text-lg text-emeraldGlow">64.2 MB/s</span>
+                                    <canvas id="spark-p2-write" width="76" height="22"></canvas>
+                                </div>
+                            </div>
+                            <div class="hud-card rounded-lg p-2.5 flex-1 flex flex-col justify-between min-h-[120px]">
+                                <div class="flex justify-between items-center text-[10px] font-mono text-slate-400 mb-1">
+                                    <span>REAL-TIME LOAD WAVEFORM</span>
+                                    <span class="text-cyanGlow">CORE 0-15</span>
+                                </div>
+                                <canvas id="perfAreaCanvas" width="460" height="110" class="w-full h-full rounded"></canvas>
+                            </div>
+                        </div>
 
-      <div class="card">
-        <h2>Recent Screenshots</h2>
-        <div id="shot-grid" class="shot-grid"></div>
-      </div>
-    </div>
-  </div>
+                        <!-- PAGE 3: NETWORK -->
+                        <div id="page-3" class="page-view absolute inset-0 flex flex-col justify-between gap-2.5 transition-all duration-300 opacity-0 translate-x-8 pointer-events-none">
+                            <div class="hud-card rounded-lg px-3.5 py-3 flex items-center justify-between">
+                                <div>
+                                    <div class="font-hud text-xs sm:text-sm tracking-wider text-slate-200">DOWNLOAD</div>
+                                    <div id="p3-dl-val" class="font-mono text-sm font-bold text-amberGlow mt-0.5">14.8 MB/s</div>
+                                </div>
+                                <canvas id="spark-p3-dl" width="120" height="32"></canvas>
+                            </div>
+                            <div class="hud-card rounded-lg px-3.5 py-3 flex items-center justify-between">
+                                <div>
+                                    <div class="font-hud text-xs sm:text-sm tracking-wider text-slate-200">UPLOAD</div>
+                                    <div id="p3-ul-val" class="font-mono text-sm font-bold text-amberGlow mt-0.5">3.42 MB/s</div>
+                                </div>
+                                <canvas id="spark-p3-ul" width="120" height="32"></canvas>
+                            </div>
+                            <div class="hud-card rounded-lg px-3.5 py-3 flex items-center justify-between">
+                                <div>
+                                    <div class="font-hud text-xs sm:text-sm tracking-wider text-slate-200">TOTAL RX</div>
+                                    <div id="p3-rx-val" class="font-mono text-sm font-bold text-cyanGlow mt-0.5">48.92 GB</div>
+                                </div>
+                                <canvas id="spark-p3-rx" width="120" height="32"></canvas>
+                            </div>
+                            <div class="hud-card rounded-lg px-3.5 py-3 flex items-center justify-between">
+                                <div>
+                                    <div class="font-hud text-xs sm:text-sm tracking-wider text-slate-200">TOTAL TX</div>
+                                    <div id="p3-tx-val" class="font-mono text-sm font-bold text-cyanGlow mt-0.5">11.04 GB</div>
+                                </div>
+                                <canvas id="spark-p3-tx" width="120" height="32"></canvas>
+                            </div>
+                        </div>
 
-  <script>
-    function setPageFilter(page, btnEl) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
+                        <!-- PAGE 4: SYSTEM HEALTH -->
+                        <div id="page-4" class="page-view absolute inset-0 flex flex-col justify-between gap-2.5 transition-all duration-300 opacity-0 translate-x-8 pointer-events-none">
+                            <div class="hud-card rounded-lg p-3">
+                                <div class="font-hud text-xs tracking-wider text-slate-300 mb-2 flex justify-between">
+                                    <span>TOP CPU PROCESSES</span>
+                                    <span class="font-mono text-[10px] text-cyanGlow">LOAD %</span>
+                                </div>
+                                <div class="space-y-1.5 font-mono text-xs">
+                                    <div class="flex items-center justify-between bg-slate-900/90 border border-cyan-500/20 px-2.5 py-1.5 rounded">
+                                        <span id="p4-cpu-name1" class="text-slate-200">1. chrome.exe</span>
+                                        <span id="p4-cpu-proc1" class="text-cyanGlow font-bold">14.2%</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-slate-900/90 border border-cyan-500/20 px-2.5 py-1.5 rounded">
+                                        <span id="p4-cpu-name2" class="text-slate-200">2. obs64.exe</span>
+                                        <span id="p4-cpu-proc2" class="text-cyanGlow font-bold">7.8%</span>
+                                    </div>
+                                </div>
+                            </div>
 
-      document.querySelectorAll(".grid .card[data-page]").forEach(card => {
-        if (page === "all" || card.dataset.page === page) {
-          card.classList.remove("hidden");
-        } else {
-          card.classList.add("hidden");
-        }
-      });
-    }
+                            <div class="hud-card rounded-lg p-3">
+                                <div class="font-hud text-xs tracking-wider text-slate-300 mb-2 flex justify-between">
+                                    <span>TOP RAM PROCESSES</span>
+                                    <span class="font-mono text-[10px] text-amberGlow">ALLOC</span>
+                                </div>
+                                <div class="space-y-1.5 font-mono text-xs">
+                                    <div class="flex items-center justify-between bg-slate-900/90 border border-cyan-500/20 px-2.5 py-1.5 rounded">
+                                        <span id="p4-ram-name1" class="text-slate-200">1. chrome.exe</span>
+                                        <span id="p4-ram-proc1" class="text-amberGlow font-bold">3.84 GB</span>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-slate-900/90 border border-cyan-500/20 px-2.5 py-1.5 rounded">
+                                        <span id="p4-ram-name2" class="text-slate-200">2. docker-desktop</span>
+                                        <span id="p4-ram-proc2" class="text-amberGlow font-bold">2.15 GB</span>
+                                    </div>
+                                </div>
+                            </div>
 
-    async function sendCmd(command) {
-      await fetch("/api/command", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ command })
-      });
-      await refreshDashboard();
-      if (command === "SNAPSHOT") {
-        await refreshScreenshots();
-      }
-    }
+                            <div class="hud-card rounded-lg p-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-hud text-xs tracking-wider text-slate-200">HEALTH LEVEL</span>
+                                    <span id="p4-health-text" class="font-mono text-xs font-bold text-cyanGlow text-glow-cyan">98% OPTIMAL</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="heart" class="w-6 h-6 text-cyanGlow fill-cyanGlow animate-heartbeat shrink-0 drop-shadow-[0_0_8px_#00f0ff]"></i>
+                                    <div class="w-full h-3.5 rounded-full bg-slate-950 border border-cyan-500/40 p-0.5 overflow-hidden">
+                                        <div id="p4-health-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 shadow-[0_0_12px_#00f0ff] transition-all duration-300" style="width: 98%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-    async function refreshDashboard() {
-      try {
-        const res = await fetch("/api/status");
-        const data = await res.json();
-        const m = data.metrics;
+                        <!-- PC CONTROLS OVERLAY -->
+                        <div id="pcControlsOverlay" class="absolute inset-0 z-30 bg-[#070d19]/98 backdrop-blur-md flex flex-col justify-between p-1 transition-all duration-300 opacity-0 scale-95 pointer-events-none">
+                            <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-1.5">
+                                <span class="font-hud text-xs font-bold tracking-widest text-amberGlow flex items-center gap-1.5">
+                                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i> PC CONTROLS MODE
+                                </span>
+                                <button id="closeControlsBtn" class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 cursor-pointer">
+                                    EXIT [HOLD KNOB]
+                                </button>
+                            </div>
 
-        document.getElementById("uptime").textContent = m.uptime;
-        document.getElementById("ov-cpu-ram").textContent = `${m.cpu}% / ${m.ram}%`;
-        document.getElementById("cpu-bar").style.width = `${m.cpu}%`;
-        document.getElementById("ram-gb").textContent = `${m.ram_used_gb} / ${m.ram_total_gb} GB`;
-        document.getElementById("ram-pct").textContent = `${m.ram}%`;
-        document.getElementById("ov-net-down").textContent = m.net_down;
-        document.getElementById("ov-net-up").textContent = m.net_up;
+                            <div class="hud-card rounded-lg p-3 border-amber-500/40">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <div class="flex items-center gap-2">
+                                        <i id="volIcon" data-lucide="volume-2" class="w-4 h-4 text-amberGlow"></i>
+                                        <span class="font-hud text-xs tracking-wider text-slate-200">VOLUME</span>
+                                        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300">TURN KNOB</span>
+                                    </div>
+                                    <span id="volumeValueText" class="font-mono text-sm font-bold text-amberGlow text-glow-amber">68%</span>
+                                </div>
+                                <div class="w-full h-3 bg-slate-950 rounded-full border border-amber-500/30 p-0.5 overflow-hidden mb-1.5">
+                                    <div id="volumeBarFill" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100" style="width: 68%;"></div>
+                                </div>
+                                <div class="flex justify-between items-center text-[10px] font-mono text-slate-400">
+                                    <span>[ DOWN / UP ] VIA ENCODER</span>
+                                    <span class="text-cyan-300">CLICK KNOB IN TO MUTE</span>
+                                </div>
+                            </div>
 
-        document.getElementById("cpu-freq").textContent = `${m.cpu_ghz} GHz`;
-        document.getElementById("disk-gb").textContent = `${m.disk_used_gb} / ${m.disk_total_gb} GB`;
-        document.getElementById("disk-pct").textContent = `${m.disk_percentage}%`;
-        document.getElementById("disk-read").textContent = m.disk_read_speed;
-        document.getElementById("disk-write").textContent = m.disk_write_speed;
+                            <div class="hud-card rounded-lg p-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-hud text-xs tracking-wider text-slate-200">MEDIA</span>
+                                    <span id="mediaStatusLabel" class="font-mono text-[10px] text-rose-400 truncate max-w-[180px]">PAUSED // SYNTHWAVE.FLAC</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <button data-media="PREV" class="media-btn btn-rose flex flex-col items-center gap-1">
+                                        <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                                        <span>Prev</span>
+                                    </button>
+                                    <button id="playPauseBtn" data-media="PLAY_PAUSE" class="media-btn btn-rose flex flex-col items-center gap-1">
+                                        <i id="playPauseIcon" data-lucide="play" class="w-3.5 h-3.5"></i>
+                                        <span id="playPauseText">Play</span>
+                                    </button>
+                                    <button data-media="STOP" class="media-btn btn-rose flex flex-col items-center gap-1">
+                                        <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                                        <span>Stop</span>
+                                    </button>
+                                    <button data-media="NEXT" class="media-btn btn-rose flex flex-col items-center gap-1">
+                                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </div>
 
-        document.getElementById("net-down").textContent = m.net_down;
-        document.getElementById("net-up").textContent = m.net_up;
-        document.getElementById("net-rx").textContent = m.net_total_rx;
-        document.getElementById("net-tx").textContent = m.net_total_tx;
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="hud-card rounded-lg p-2.5 flex flex-col justify-between">
+                                    <span class="font-hud text-[11px] tracking-wider text-slate-300 mb-1.5">SCREENSHOT</span>
+                                    <button id="snapshotBtn" class="w-full btn-rose flex items-center justify-center gap-1.5">
+                                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                        <span>Snapshot</span>
+                                    </button>
+                                </div>
+                                <div class="hud-card rounded-lg p-2.5 flex flex-col justify-between">
+                                    <span class="font-hud text-[11px] tracking-wider text-slate-300 mb-1.5">LOCK PC</span>
+                                    <button id="lockPcBtn" class="w-full btn-rose flex items-center justify-center gap-1.5">
+                                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                        <span>Lock</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
-        document.getElementById("health-level").textContent = m.health;
-        document.getElementById("top-cpu").textContent = `${m.top_cpu_name} (${m.top_cpu_percent}%)`;
-        document.getElementById("top-ram").textContent = `${m.top_ram_name} (${m.top_ram_mb} MB)`;
+                    </div>
 
-        const serialBadge = document.getElementById("serial-badge");
-        serialBadge.textContent = m.serial_connected ? "ESP32 Serial: Connected" : "ESP32 Serial: Waiting";
-        serialBadge.style.color = m.serial_connected ? "var(--green)" : "var(--yellow)";
+                    <!-- SCREEN BOTTOM PAGINATION FOOTER -->
+                    <div class="flex items-center justify-between border-t border-cyan-500/25 pt-2 z-10">
+                        <div id="pageDots" class="flex items-center gap-1.5">
+                            <button data-page="1" class="page-dot w-5 h-1.5 rounded-full bg-cyanGlow shadow-[0_0_8px_#00f0ff] transition-all cursor-pointer"></button>
+                            <button data-page="2" class="page-dot w-2 h-1.5 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer"></button>
+                            <button data-page="3" class="page-dot w-2 h-1.5 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer"></button>
+                            <button data-page="4" class="page-dot w-2 h-1.5 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer"></button>
+                        </div>
+                        <span id="footerHint" class="font-mono text-[10px] text-slate-400">ROTATE KNOB: SWITCH PAGE</span>
+                    </div>
 
-        const healthBadge = document.getElementById("health-badge");
-        healthBadge.textContent = `Health: ${m.health}`;
-        healthBadge.className = `badge health-${m.health}`;
+                </div>
+            </div>
+        </section>
 
-        document.getElementById("stat-total").textContent = data.stats.total;
-        document.getElementById("stat-ok").textContent = data.stats.success;
-        document.getElementById("stat-fail").textContent = data.stats.failed;
+        <!-- RIGHT / BOTTOM: PHYSICAL ROTARY ENCODER HARDWARE DECK -->
+        <section class="lg:col-span-5 w-full flex flex-col items-center">
+            <div class="w-full max-w-md rounded-2xl p-5 sm:p-6 bg-gradient-to-b from-slate-900/95 to-[#080d18] border border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col items-center gap-5">
+                
+                <div class="w-full flex items-center justify-between text-xs font-mono">
+                    <span class="text-slate-400 flex items-center gap-1.5">
+                        <i data-lucide="disc" class="w-3.5 h-3.5 text-cyanGlow"></i> EC11 ROTARY ENCODER
+                    </span>
+                    <span id="encoderModeTag" class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyanGlow text-[10px]">
+                        NAVIGATE PAGES
+                    </span>
+                </div>
 
-        const tbody = document.getElementById("log-body");
-        tbody.innerHTML = data.recent_actions.map(row => `
-          <tr>
-            <td>${row.timestamp}</td>
-            <td>${row.source}</td>
-            <td>${row.event_type}</td>
-            <td>${row.command || "-"}</td>
-            <td class="${row.outcome === 'SUCCESS' ? 'ok' : 'fail'}">${row.outcome}</td>
-          </tr>
-        `).join("");
-      } catch (err) {
-        console.error(err);
-      }
-    }
+                <div class="relative flex items-center justify-center my-1">
+                    <svg class="w-56 h-56 sm:w-60 sm:h-60 -rotate-90 pointer-events-none" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="3" stroke-dasharray="3 9" />
+                        <circle id="holdProgressRing" cx="100" cy="100" r="90" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"
+                            stroke-dasharray="565.48" stroke-dashoffset="565.48" class="transition-[stroke-dashoffset] duration-75" />
+                    </svg>
 
-    async function refreshScreenshots() {
-      try {
-        const res = await fetch("/api/screenshots");
-        const data = await res.json();
-        const grid = document.getElementById("shot-grid");
-        if (!data.files.length) {
-          grid.innerHTML = `<div class="sub">No screenshots yet.</div>`;
-          return;
-        }
-        grid.innerHTML = data.files.map(f => `
-          <a href="/screenshots/${encodeURIComponent(f)}" target="_blank" title="${f}">
-            <img src="/screenshots/${encodeURIComponent(f)}" alt="${f}" />
-          </a>
-        `).join("");
-      } catch (err) {
-        console.error(err);
-      }
-    }
+                    <div id="rotaryKnobOuter" class="knob-outer absolute w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing">
+                        <div id="rotaryKnobCap" class="knob-cap relative w-32 h-32 sm:w-36 sm:h-36 rounded-full border border-slate-600/50 flex flex-col items-center justify-center">
+                            <div id="knobIndicator" class="absolute top-2.5 w-1.5 h-4 rounded-full bg-cyanGlow shadow-[0_0_10px_#00f0ff]"></div>
+                            <span class="font-hud text-[10px] tracking-widest text-slate-400 mt-3">PUSH / HOLD</span>
+                            <span id="knobAngleReadout" class="font-mono text-xs text-slate-500 mt-0.5">0°</span>
+                        </div>
+                    </div>
+                </div>
 
-    refreshDashboard();
-    refreshScreenshots();
-    setInterval(refreshDashboard, 1000);
-    setInterval(refreshScreenshots, 5000);
-  </script>
+                <div class="w-full grid grid-cols-3 gap-2 font-mono text-xs">
+                    <button id="knobLeftBtn" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-cyanGlow"></i> CCW
+                    </button>
+                    <button id="knobPressBtn" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition">
+                        <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-amberGlow"></i> Click
+                    </button>
+                    <button id="knobRightBtn" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition">
+                        CW <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-cyanGlow"></i>
+                    </button>
+                </div>
+
+                <div class="w-full rounded-xl bg-[#060a13] border border-slate-800/90 p-3">
+                    <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1.5">
+                        <span>SERIAL / ACTION LOG</span>
+                        <span id="eventCountBadge" class="text-cyanGlow">READY</span>
+                    </div>
+                    <div id="actionLogList" class="h-24 overflow-y-auto space-y-1 font-mono text-[11px] text-slate-300">
+                        <div class="text-slate-500">&gt; Waiting for encoder or telemetry input...</div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Dashboard Logic -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>
