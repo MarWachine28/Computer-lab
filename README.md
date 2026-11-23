@@ -71,3 +71,11 @@ After all has been setup, do the following:
 
 ---
 Implemented two-way serial controls, RGB health status, and SQLite event logging. Added the rotary encoder action menu and SAVE (Ctrl+S) command support in pc_monitor.py and main.py: Log ESP32/serial events and command outcomes to SQLite and update diagram.json and firmware with RGB LED health indicators and Wi-Fi auto-reconnect
+
+
+
+## Web Dashboard & Controls Update
+
+- **4-Page OLED Telemetry & Hold-to-Open PC Controls:** Rotating the KY-040 encoder cycles through four OLED views (`1: Overview`, `2: Performance`, `3: Network`, `4: System Health`)[cite: 1]. Holding the knob down enters/exits PC controls, where scrolling adjusts volume (`VOL_UP` / `VOL_DOWN`), clicking in the volume menu triggers `MUTE`, and clicking other items triggers media, screenshot (`SNAPSHOT`), save (`SAVE` / `Ctrl+S`), or lock (`LOCK`) commands[cite: 1].
+- **Flask Web Dashboard (`web_dashboard.py` & `templates/index.html`):** Serves live system telemetry (CPU/RAM, CPU frequency, C: drive usage and read/write speeds, network down/up speeds and total RX/TX, uptime, and top CPU/RAM processes), remote PC control buttons, recent screenshots from `./my_screenshots`, and action statistics/history from `action_history.db`.
+- **Running with the Web Dashboard:** Start Wokwi, enter raw REPL (`Ctrl+A`), run `python deploy.py`, and then run `python web_dashboard.py` (no separate `pc_monitor.py` process needed) and open `http://127.0.0.1:5000`.

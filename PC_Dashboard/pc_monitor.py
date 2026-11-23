@@ -41,6 +41,7 @@ def tap_virtual_keys(vk_code: int):
   time.sleep(0.03)
   user32.keybd_event(vk_code, 0, KEYEVENTF_KEYUP, 0)
 
+
 def send_ctrl_s():
   """Simulates pressing Ctrl+S to save in the active window."""
   user32.keybd_event(VK_CONTROL, 0, 0, 0)
@@ -48,6 +49,7 @@ def send_ctrl_s():
   time.sleep(0.03)
   user32.keybd_event(ord("S"), 0, KEYEVENTF_KEYUP, 0)
   user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
+
 
 def take_screenshot(folder_path: str, monitor: int = 1) -> str:
   """Captures a screenshot and saves in folder_path."""
@@ -276,17 +278,21 @@ def poll_serial_events(ser):
 def format_bytes(size):
   for unit in ["B", "KB", "MB", "GB", "TB"]:
     if size < 1024.0:
-      return f"{size:.2f} {unit}"
+      return f"{size:.1f}{unit}"
     size /= 1024
-  return f"{size:.2f} PB"
+  return f"{size:.1f}PB"
 
 
 def format_time(seconds):
-  for unit in ["seconds", "minutes", "hours", "days"]:
-    if seconds < 60.0:
-      return f"{seconds:.2f} {unit}"
-    seconds /= 60
-  return f"{seconds:.2f} weeks"
+  seconds = int(max(0, seconds))
+  days, rem = divmod(seconds, 86400)
+  hours, rem = divmod(rem, 3600)
+  minutes, secs = divmod(rem, 60)
+  if days > 0:
+    return f"{days}d {hours}h"
+  if hours > 0:
+    return f"{hours}h {minutes}m"
+  return f"{minutes}m {secs}s"
 
 
 # ===========================================================
@@ -296,6 +302,12 @@ def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
   cpu = psutil.cpu_percent(interval=None)
   ram = psutil.virtual_memory()
   uptime = time.time() - psutil.boot_time()
+
+  try:
+    freq = psutil.cpu_freq()
+    cpu_ghz = round(freq.current / 1000.0, 2) if freq and freq.current else 0.0
+  except Exception:
+    cpu_ghz = 0.0
 
   path = "C:\\" if os.name == "nt" else "/"
   try:
@@ -308,6 +320,7 @@ def get_system_data(disk_write_speed=0.0, disk_read_speed=0.0):
 
   return {
       "cpu": cpu,
+      "cpu_ghz": cpu_ghz,
       "ram": ram.percent,
       "ram_total_gb": round(ram.total / (1024**3), 2),
       "ram_used_gb": round(ram.used / (1024**3), 2),
@@ -432,7 +445,6 @@ def main():
     while True:
       now = time.time()
 
-      # Continuously check for incoming events from the ESP32
       poll_serial_events(ser)
 
       if now - last_send_time >= UPDATE_INTERVAL:
@@ -440,14 +452,12 @@ def main():
         if dt <= 0:
           dt = UPDATE_INTERVAL
 
-        # Compute network speeds
         net = psutil.net_io_counters()
         net_down = (net.bytes_recv - last_bytes_recv) / dt
         net_up = (net.bytes_sent - last_bytes_sent) / dt
         last_bytes_recv = net.bytes_recv
         last_bytes_sent = net.bytes_sent
 
-        # Compute disk speeds
         curr_disk = psutil.disk_io_counters()
         if curr_disk:
           disk_read_speed = (curr_disk.read_bytes - last_disk_read) / dt
@@ -458,25 +468,36 @@ def main():
           disk_read_speed = 0.0
           disk_write_speed = 0.0
 
-        # Get process info
         if now - last_proc_time >= 2.0:
           top_proc_data = get_top_processes()
           last_proc_time = now
 
-        # Get system info
         system_data = get_system_data(
             disk_write_speed=disk_write_speed, disk_read_speed=disk_read_speed
         )
 
-        # Build payload matching main.py keys
         payload = {
             "cpu": int(system_data["cpu"]),
+            "cpu_ghz": system_data["cpu_ghz"],
             "ram": int(system_data["ram"]),
             "disk": int(system_data["disk_percentage"]),
-            "net": format_bytes(net_down),
+            "disk_r": f"{format_bytes(disk_read_speed)}/s",
+            "disk_w": f"{format_bytes(disk_write_speed)}/s",
+            "net_d": f"{format_bytes(net_down)}/s",
+            "net_u": f"{format_bytes(net_up)}/s",
+            "net_rx": format_bytes(net.bytes_recv),
+            "net_tx": format_bytes(net.bytes_sent),
+            "uptime": format_time(system_data["uptime"]),
+            "top_cpu": (
+                f"{top_proc_data['top_cpu_name'][:8]}:"
+                f" {int(top_proc_data['top_cpu_percent'])}%"
+            ),
+            "top_ram": (
+                f"{top_proc_data['top_ram_name'][:8]}:"
+                f" {int(top_proc_data['top_ram_mb'])}M"
+            ),
         }
 
-        # Stream data over serial to ESP32
         try:
           data_line = json.dumps(payload) + "\n"
           ser.write(data_line.encode("utf-8"))
@@ -491,25 +512,34 @@ def main():
         stats = get_action_stats()
         recent = get_recent_actions(limit=3)
 
-        # Terminal UI
         clear_screen()
         print(f"\n==================== SYSTEM MONITOR ====================")
-        print(f"CPU : {system_data['cpu']:5.1f}%")
+        print(
+            f"CPU : {system_data['cpu']:5.1f}% ({system_data['cpu_ghz']} GHz)"
+        )
         print(
             f"RAM : {system_data['ram']:5.1f}%"
             f" ({system_data['ram_used_gb']} GB /"
             f" {system_data['ram_total_gb']} GB)"
         )
         print("-" * 56)
-        print(f"Network Down: {format_bytes(net_down)} /s")
-        print(f"Network Up: {format_bytes(net_up)} /s")
+        print(
+            f"Network Down: {format_bytes(net_down)}/s | Total RX:"
+            f" {format_bytes(net.bytes_recv)}"
+        )
+        print(
+            f"Network Up:   {format_bytes(net_up)}/s | Total TX:"
+            f" {format_bytes(net.bytes_sent)}"
+        )
         print(
             f"Disk Usage: {system_data['disk_used_gb']} GB /"
             f" {system_data['disk_total_gb']} GB"
             f" ({system_data['disk_percentage']} %)"
         )
-        print(f"Disk Read: {format_bytes(disk_read_speed)} /s")
-        print(f"Disk Write: {format_bytes(disk_write_speed)} /s")
+        print(
+            f"Disk Read: {format_bytes(disk_read_speed)}/s | Disk Write:"
+            f" {format_bytes(disk_write_speed)}/s"
+        )
         print("-" * 56)
         print(f"Uptime: {format_time(system_data['uptime'])}")
         print(
