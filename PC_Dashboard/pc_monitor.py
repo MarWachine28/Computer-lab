@@ -480,6 +480,8 @@ def main():
             "cpu": int(system_data["cpu"]),
             "cpu_ghz": system_data["cpu_ghz"],
             "ram": int(system_data["ram"]),
+            "ram_used_gb": (system_data["ram_used_gb"]),
+            "ram_total_gb": (system_data["ram_total_gb"]),
             "disk": int(system_data["disk_percentage"]),
             "disk_r": f"{format_bytes(disk_read_speed)}/s",
             "disk_w": f"{format_bytes(disk_write_speed)}/s",
@@ -488,6 +490,9 @@ def main():
             "net_rx": format_bytes(net.bytes_recv),
             "net_tx": format_bytes(net.bytes_sent),
             "uptime": format_time(system_data["uptime"]),
+            "top_cpu_name": top_proc_data["top_cpu_name"],
+            "top_cpu_pct": round(top_proc_data["top_cpu_percent"], 1),
+            "top_ram_name": top_proc_data["top_ram_name"],
             "top_cpu": (
                 f"{top_proc_data['top_cpu_name'][:8]}:"
                 f" {int(top_proc_data['top_cpu_percent'])}%"
@@ -495,6 +500,16 @@ def main():
             "top_ram": (
                 f"{top_proc_data['top_ram_name'][:8]}:"
                 f" {int(top_proc_data['top_ram_mb'])}M"
+            ),
+            "top_ram_pct": round(
+                (
+                    top_proc_data["top_ram_mb"]
+                    / (system_data["ram_total_gb"] * 1024)
+                )
+                * 100
+                if system_data["ram_total_gb"] > 0
+                else 0.0,
+                1,
             ),
         }
 
@@ -513,6 +528,7 @@ def main():
         recent = get_recent_actions(limit=3)
 
         clear_screen()
+        """
         print(f"\n==================== SYSTEM MONITOR ====================")
         print(
             f"CPU : {system_data['cpu']:5.1f}% ({system_data['cpu_ghz']} GHz)"
@@ -553,6 +569,7 @@ def main():
             f" ({top_proc_data['top_ram_mb']:5.1f} MB)"
         )
         print("-" * 56)
+        """
         print(
             f"Action Log -> Total: {stats['total']} | OK: {stats['success']} |"
             f" Fail: {stats['failed']}"

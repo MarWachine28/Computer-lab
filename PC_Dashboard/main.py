@@ -35,17 +35,15 @@ def set_rgb(r: int, g: int, b: int):
 set_rgb(0, 0, 0)
 
 # --- Modes & Menus ---
-# mode: "TELEMETRY" (4 pages) or "CONTROLS" (hold SW to toggle)
-TOTAL_PAGES = 4
-CONTROL_ITEMS = [
-    ("VOL_ADJ", "Volume (Knob/Mute)"),
-    ("PLAY_PAUSE", "Media: Play/Pause"),
-    ("STOP", "Media: Stop"),
-    ("NEXT", "Media: Next"),
-    ("PREV", "Media: Prev"),
-    ("SNAPSHOT", "Screenshot"),
-    ("SAVE", "Save (Ctrl+S)"),
-    ("LOCK", "Lock PC"),
+# mode: "TELEMETRY" (6 pages) or "CONTROLS" (hold SW to toggle)
+TOTAL_PAGES = 6
+CTRL_CATEGORIES = ["Volume", "Media", "Screenshot", "Lock PC"]
+CTRL_PAGES = ["VOLUME", "MEDIA", 'SCREENSHOT', "LOCK"]
+MEDIA_ITEMS = [
+  ("Play", "PLAY_PAUSE"), 
+  ("Stop", "STOP"),
+  ("Next", "NEXT"),
+  ("Prev", "PREV"),
 ]
 
 # --- Global State ---
@@ -53,6 +51,8 @@ metrics = {
     "cpu": 0,
     "cpu_ghz": 0.0,
     "ram": 0,
+    "ram_used_gb": 0.0,
+    "ram_total_gb": 0.0,
     "disk": 0,
     "disk_r": "0B/s",
     "disk_w": "0B/s",
@@ -62,14 +62,24 @@ metrics = {
     "net_tx": "0B",
     "uptime": "0m 0s",
     "top_cpu": "N/A",
+    "top_cpu_name": "N/A",
+    "top_cpu_pct": 0.0,
     "top_ram": "N/A",
+    "top_ram_name": "N/A",
+    "top_ram_pct": 0.0,
 }
 
 mode = "TELEMETRY"
 page_index = 0
 ctrl_index = 0
+ctrl_subpage = None
+media_index = 0
 last_action_msg = ""
+
 last_clk = clk.value()
+last_rot_ms = 0
+last_rot_ms = 0
+ROT_COOLDOWN_MS = 30
 
 # Button press / hold tracking (active-low with PULL_UP)
 sw_pressed_at_ms = None
@@ -140,20 +150,52 @@ def render_display():
   oled.fill(0)
 
   if mode == "CONTROLS":
-    cmd_key, cmd_label = CONTROL_ITEMS[ctrl_index]
-    oled.text("PC CONTROLS", 0, 0)
-    oled.text(f"[{ctrl_index + 1}/{len(CONTROL_ITEMS)}] {cmd_label[:14]}", 0, 14)
-    if cmd_key == "VOL_ADJ":
-      oled.text("Turn: Vol +/-", 0, 28)
-      oled.text("Click: Mute", 0, 38)
+    if ctrl_subpage is None:
+      oled.text(f"PC CTRLS [{ctrl_index + 1}/{len(CTRL_CATEGORIES)}]", 0, 0)
+      oled.hline(0, 10, 128, 1)
+      start_idx = max(0, min(ctrl_index - 1, len(CTRL_CATEGORIES) - 3))
+      for row in range(3):
+        idx = start_idx + row
+        if idx < len(CTRL_CATEGORIES):
+          prefix = ">" if idx == ctrl_index else " "
+          oled.text(f"{prefix} {CTRL_CATEGORIES[idx][:14]}", 0, 15 + row * 12)
+      oled.text("Clk:Open HLD:Out", 0, 55)
+
+    elif ctrl_subpage == "VOLUME":
+      # Volume page
+      oled.text("PC > VOLUME", 0, 0)
+      oled.hline(0, 10, 128, 1)
+      oled.text("Turn: Vol +/-", 0, 18)
+      oled.text("Click: Mute", 0, 31)
+      oled.text(last_action_msg[:16] if last_action_msg else "Hold: Back", 0, 55)
+
+    elif ctrl_subpage == "MEDIA":
+      # Media page
+      oled.text("PC > MEDIA", 0, 0)
+      oled.hline(0, 10, 128, 1)
+      coords = [(0, 18), (64, 18), (0, 33), (64, 33)]
+      for i, (label, _) in enumerate(MEDIA_ITEMS):
+        x, y = coords[i]
+        oled.text(f"[{label}]" if i == media_index else f" {label} ", x, y)
+      oled.text(
+        last_action_msg[:16] if last_action_msg else "Clk:Send Hld:Bck", 0, 55
+      )
+
     else:
-      oled.text("Click: Trigger", 0, 28)
-      oled.text("Hold: Exit Menu", 0, 38)
-    footer = last_action_msg[:16] if last_action_msg else "Hold=Back"
-    oled.text(footer, 0, 54)
+      titles = {
+        "SCREENSHOT": ("PC > SNAPSHOT", "[ Snapshot ]", "Click: Capture"), 
+        "LOCK": ("PC > LOCK", "  [ Lock ]", "Click to Lock"),
+      }
+      title, btn, hint = titles[ctrl_subpage]
+      oled.text(title, 0, 0)
+      oled.hline(0, 10, 128, 1)
+      oled.text(f"  {btn}", 0, 22)
+      oled.text(last_action_msg[:16] if last_action_msg else hint, 0, 38)
+      oled.text("Hold: Back", 0, 55)
+    
   elif page_index == 0:
-    # Page 1 of 4: Homepage (Overview)
-    oled.text("1:Overview [1/4]", 0, 0)
+    # Page 1 of 6: Homepage (Overview)
+    oled.text("1:Overview [1/6]", 0, 0)
     oled.text(
         f"CPU:{metrics.get('cpu', 0)}% RAM:{metrics.get('ram', 0)}%", 0, 12
     )
@@ -162,8 +204,8 @@ def render_display():
     oled.text(f"Up:{metrics.get('uptime', '0m')}", 0, 45)
     oled.text("Hold=PC Ctrls", 0, 55)
   elif page_index == 1:
-    # Page 2 of 4: Performance
-    oled.text("2:Perf     [2/4]", 0, 0)
+    # Page 2 of 6: Performance
+    oled.text("2:Perf     [2/6]", 0, 0)
     oled.text(
         f"CPU:{metrics.get('cpu', 0)}% {metrics.get('cpu_ghz', 0)}GHz", 0, 14
     )
@@ -171,15 +213,15 @@ def render_display():
     oled.text(f"Disk W:{metrics.get('disk_w', '0B/s')}", 0, 40)
     oled.text(f"Health:{health}", 0, 54)
   elif page_index == 2:
-    # Page 3 of 4: Network
-    oled.text("3:Network  [3/4]", 0, 0)
+    # Page 3 of 6: Network
+    oled.text("3:Network  [3/6]", 0, 0)
     oled.text(f"Dn:{metrics.get('net_d', '0B/s')}", 0, 14)
     oled.text(f"Up:{metrics.get('net_u', '0B/s')}", 0, 27)
     oled.text(f"RX:{metrics.get('net_rx', '0B')}", 0, 40)
     oled.text(f"TX:{metrics.get('net_tx', '0B')}", 0, 53)
-  else:
-    # Page 4 of 4: System Health
-    oled.text("4:Health   [4/4]", 0, 0)
+  elif page_index == 3:
+    # Page 4 of 6: System Health
+    oled.text("4:Health   [4/6]", 0, 0)
     oled.text(f"CPU:{metrics.get('top_cpu', 'N/A')[:15]}", 0, 14)
     oled.text(f"RAM:{metrics.get('top_ram', 'N/A')[:15]}", 0, 28)
     oled.text(f"Level:{health}", 0, 42)
@@ -188,6 +230,27 @@ def render_display():
         0,
         54,
     )
+  elif page_index == 4:
+    # Page 5 of 6: Top CPU
+    top_cpu_name = str(metrics.get('top_cpu_name'))[:16]
+    top_cpu_perc = metrics.get('top_cpu_pct', 0)
+    oled.text("5:Top CPU  [5/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
+    oled.text("Proc:", 0, 14)
+    oled.text(f"{top_cpu_name}", 0, 24)
+    oled.text(f"Usage:{top_cpu_perc}%", 0, 38)
+    oled.text(f"Sys CPU:{metrics.get('cpu', 0)}%", 0, 52)
+  else:
+    # Page 6 of 6: Top RAM
+    top_ram_name = str(metrics.get('top_ram_name'))[:16]
+    used_gb = metrics.get('ram_used_gb', 0)
+    total_gb = metrics.get('ram_total_gb', 0)
+    oled.text("6:Top RAM  [6/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
+    oled.text("Proc:", 0, 14)
+    oled.text(f"{top_ram_name}", 0, 24)
+    oled.text(f"RAM:{round(used_gb, 1)}/{round(total_gb, 1)}GB", 0, 38)
+    oled.text(f"Top:{metrics.get('top_ram_pct')}%", 0, 52)
 
   oled.show()
 
@@ -226,29 +289,30 @@ while True:
   # 1. Keep Wi-Fi connected in the background
   ensure_wifi(force=False)
 
-  # 2. Rotary Encoder Rotation
+  # 2. Rotary Encoder Rotation (*Needs some fixing)
   current_clk = clk.value()
-  if current_clk != last_clk and current_clk == 0:
-    clockwise = dt.value() == 1
-    if mode == "TELEMETRY":
-      if clockwise:
-        page_index = (page_index + 1) % TOTAL_PAGES
-      else:
-        page_index = (page_index - 1 + TOTAL_PAGES) % TOTAL_PAGES
-      render_display()
-    else:
-      cmd_key, _ = CONTROL_ITEMS[ctrl_index]
-      if cmd_key == "VOL_ADJ":
-        vol_cmd = "VOL_UP" if clockwise else "VOL_DOWN"
-        send_command(vol_cmd)
-        last_action_msg = f"Sent {vol_cmd}"
-        render_display()
-      else:
-        if clockwise:
-          ctrl_index = (ctrl_index + 1) % len(CONTROL_ITEMS)
+  if current_clk != last_clk:
+    if current_clk == 0:
+      if time.ticks_diff(now_ms, last_rot_ms) >= ROT_COOLDOWN_MS:
+        last_rot_ms = now_ms
+        dt_val = dt.value()
+        clockwise = dt_val == 1
+        step = 1 if clockwise else -1
+
+        if mode == "TELEMETRY":
+          page_index = (page_index + step) % TOTAL_PAGES
         else:
-          ctrl_index = (ctrl_index - 1 + len(CONTROL_ITEMS)) % len(CONTROL_ITEMS)
-        last_action_msg = ""
+          if ctrl_subpage is None:
+            ctrl_index = (ctrl_index + step) % len(CTRL_CATEGORIES)
+            last_action_msg = ""
+          elif ctrl_subpage == "VOLUME":
+            vol_cmd = "VOL_UP" if clockwise else "VOL_DOWN"
+            send_command(vol_cmd)
+            last_action_msg = f"Sent {vol_cmd}"
+          elif ctrl_subpage == "MEDIA":
+            media_index = (media_index + step) % len(MEDIA_ITEMS)
+            last_action_msg = ""
+
         render_display()
   last_clk = current_clk
 
@@ -261,20 +325,35 @@ while True:
   elif sw_val == 0 and sw_pressed_at_ms is not None and not hold_triggered:
     if time.ticks_diff(now_ms, sw_pressed_at_ms) >= HOLD_THRESHOLD_MS:
       hold_triggered = True
-      mode = "CONTROLS" if mode == "TELEMETRY" else "TELEMETRY"
-      last_action_msg = "Menu Open" if mode == "CONTROLS" else ""
+      last_action_msg = ""
+      if mode == "TELEMETRY":
+        mode = "CONTROLS"
+        ctrl_subpage = None
+      elif ctrl_subpage is not None:
+        ctrl_subpage = None
+      else:
+        mode = "TELEMETRY"
       render_display()
   elif sw_val == 1 and sw_pressed_at_ms is not None:
-    if not hold_triggered and time.ticks_diff(now_ms, sw_pressed_at_ms) >= 30:
-      if mode == "CONTROLS":
-        cmd_key, _ = CONTROL_ITEMS[ctrl_index]
-        actual_cmd = "MUTE" if cmd_key == "VOL_ADJ" else cmd_key
-        send_command(actual_cmd)
-        last_action_msg = f"Sent {actual_cmd}"
-        render_display()
-    sw_pressed_at_ms = None
-    hold_triggered = False
-    last_release_ms = now_ms
+      if not hold_triggered and time.ticks_diff(now_ms, sw_pressed_at_ms) >= 30:
+        if mode == "CONTROLS":
+          if ctrl_subpage is None:
+            ctrl_subpage = CTRL_PAGES[ctrl_index]
+            last_action_msg = ""
+          else:
+            cmd_map = {
+                "VOLUME": "MUTE",
+                "MEDIA": MEDIA_ITEMS[media_index][1],
+                "SCREENSHOT": "SNAPSHOT",
+                "LOCK": "LOCK",
+            }
+            actual_cmd = cmd_map[ctrl_subpage]
+            send_command(actual_cmd)
+            last_action_msg = f"Sent {actual_cmd}"
+          render_display()
+      sw_pressed_at_ms = None
+      hold_triggered = False
+      last_release_ms = now_ms
 
   # 4. Read Incoming JSON Metrics from pc_monitor.py
   if spoll.poll(20):
