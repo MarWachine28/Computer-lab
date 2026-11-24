@@ -196,6 +196,7 @@ def render_display():
   elif page_index == 0:
     # Page 1 of 6: Homepage (Overview)
     oled.text("1:Overview [1/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
     oled.text(
         f"CPU:{metrics.get('cpu', 0)}% RAM:{metrics.get('ram', 0)}%", 0, 12
     )
@@ -206,6 +207,7 @@ def render_display():
   elif page_index == 1:
     # Page 2 of 6: Performance
     oled.text("2:Perf     [2/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
     oled.text(
         f"CPU:{metrics.get('cpu', 0)}% {metrics.get('cpu_ghz', 0)}GHz", 0, 14
     )
@@ -215,6 +217,7 @@ def render_display():
   elif page_index == 2:
     # Page 3 of 6: Network
     oled.text("3:Network  [3/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
     oled.text(f"Dn:{metrics.get('net_d', '0B/s')}", 0, 14)
     oled.text(f"Up:{metrics.get('net_u', '0B/s')}", 0, 27)
     oled.text(f"RX:{metrics.get('net_rx', '0B')}", 0, 40)
@@ -222,6 +225,7 @@ def render_display():
   elif page_index == 3:
     # Page 4 of 6: System Health
     oled.text("4:Health   [4/6]", 0, 0)
+    oled.hline(0, 10, 128, 1)
     oled.text(f"CPU:{metrics.get('top_cpu', 'N/A')[:15]}", 0, 14)
     oled.text(f"RAM:{metrics.get('top_ram', 'N/A')[:15]}", 0, 28)
     oled.text(f"Level:{health}", 0, 42)
