@@ -3,7 +3,7 @@
   "author": "U30-NDU - Dashboard Hardware",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "board-esp32-devkit-v1", "id": "esp", "top": -2.72, "left": 4.8, "attrs": {} },
     {
       "type": "board-ssd1306",
       "id": "oled1",
@@ -11,35 +11,35 @@
       "left": -9.37,
       "attrs": { "i2cAddress": "0x3c" }
     },
-    { "type": "wokwi-ky-040", "id": "enc1", "top": 203.3, "left": -144.8, "attrs": {} },
+    { "type": "wokwi-ky-040", "id": "enc1", "top": -132.7, "left": 152.8, "attrs": {} },
     {
       "type": "wokwi-rgb-led",
       "id": "rgb1",
-      "top": -150,
-      "left": -150,
+      "top": -149.6,
+      "left": -114.1,
       "attrs": { "common": "cathode" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_red",
-      "top": -72,
-      "left": -211.75,
+      "top": -62.4,
+      "left": -154.15,
       "rotate": 90,
       "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_green",
-      "top": -62.4,
-      "left": -173.35,
+      "top": -52.8,
+      "left": -106.15,
       "rotate": 90,
       "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_blue",
-      "top": -70,
-      "left": -140,
+      "top": -62.4,
+      "left": -77.35,
       "rotate": 90,
       "attrs": { "value": "220" }
     }
@@ -51,12 +51,12 @@
     [ "esp:GND.1", "oled1:GND", "black", [ "v-30" ] ],
     [ "esp:D22", "oled1:SCL", "yellow", [ "v-40" ] ],
     [ "esp:D21", "oled1:SDA", "blue", [ "v-50" ] ],
-    [ "esp:3V3", "enc1:VCC", "red", [ "v20" ] ],
-    [ "esp:GND.2", "enc1:GND", "black", [ "v30" ] ],
-    [ "esp:D19", "enc1:CLK", "orange", [ "v40" ] ],
-    [ "esp:D18", "enc1:DT", "green", [ "v50" ] ],
-    [ "esp:D5", "enc1:SW", "purple", [ "v60" ] ],
-    [ "rgb1:COM", "esp:GND.1", "black", [ "v0" ] ],
+    [ "esp:D5", "enc1:SW", "purple", [ "h229.91", "v-192.1" ] ],
+    [ "esp:D18", "enc1:DT", "green", [ "h258.71", "v-192.1" ] ],
+    [ "esp:D19", "enc1:CLK", "orange", [ "h277.91", "v-192" ] ],
+    [ "esp:3V3", "enc1:VCC", "red", [ "h37.91", "v-57.6", "h172.8", "v-192.4" ] ],
+    [ "esp:GND.2", "enc1:GND", "black", [ "h-9.6", "v-172.8", "h288", "v-58.4" ] ],
+    [ "rgb1:COM", "esp:GND.1", "black", [ "v240", "h238.09" ] ],
     [ "rgb1:R", "r_red:1", "red", [ "v0" ] ],
     [ "rgb1:G", "r_green:1", "green", [ "v0" ] ],
     [ "rgb1:B", "r_blue:1", "blue", [ "v0" ] ],
