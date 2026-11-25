@@ -298,6 +298,11 @@ document.getElementById('lockPcBtn').addEventListener('click', () => {
     sendCommandToBackend('LOCK');
 });
 
+document.getElementById('savePcBtn').addEventListener('click', () => {
+    showToast('SENT SAVE (CTRL + S');
+    sendCommandToBackend('SAVE');
+});
+
 document.getElementById('unlockPcBtn').addEventListener('click', () => {
     document.getElementById('lockScreenOverlay').classList.add('hidden');
     showToast('SESSION UNLOCKED');
