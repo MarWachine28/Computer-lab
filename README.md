@@ -24,12 +24,13 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
 
 
 
-### **Person 1: Host Python Script & PC Backend**
-* **focus:** Data gathering, Wi-Fi communication server/client, and host triggers.
-* **Tasks:**
-  * Expand the `psutil` script to track C: drive usage, disk read/write speeds, uptime, and top CPU/RAM processes.
-  * Set up API endpoints/routes in Python to serve dashboard data to the ESP32.
-  * Build a listener to catch the ESP32 button press and trigger a local PC screenshot using `pyautogui` or `mss`.
+### **Person 1: Host Python Script, PC Controls & OLED UI Expansion**
+- **Focus:** Host system telemetry, Windows PC controls, simulation wiring, OLED UI pages, and payload updates.
+- **Tasks:**
+  - Build `pc_monitor.py` using `psutil` and `mss` to collect CPU, RAM, disk/network speeds, uptime, and top CPU/RAM processes, and wire up the initial Wokwi simulation circuit.
+  - Implement Windows PC control commands using `Windows Virtual-key codes` (volume, media playback, screenshot capture, and workstation lock) triggered from the ESP32 and web dashboard.
+  - Refine the PC controls OLED menu screens and add Pages 5 and 6 (`Top CPU` and `Top RAM`) to the telemetry display.
+  - Update telemetry payloads across the host, web bridge, and ESP32 so process names, percentages, and memory figures stay aligned.
 
 ### **Person 2: ESP32 Firmware, Wi-Fi, & Peripherals (Hardware/Input)**
 * **focus:** Microcontroller logic, Wi-Fi connectivity, rotary encoder, and LED alerts.
@@ -76,6 +77,6 @@ Implemented two-way serial controls, RGB health status, and SQLite event logging
 
 ## Web Dashboard & Controls Update
 
-- **6-Page OLED Telemetry & Hold-to-Open PC Controls:** Rotating the KY-040 encoder cycles through four OLED views (`1: Overview`, `2: Performance`, `3: Network`, `4: System Health`, `5: Top CPU`, `Top RAM`)[cite: 1]. Holding the knob down enters/exits PC controls, where scrolling adjusts volume (`VOL_UP` / `VOL_DOWN`), clicking in the volume menu triggers `MUTE`, and clicking other items triggers media, screenshot (`SNAPSHOT`), or lock (`LOCK`) commands[cite: 1].
+- **6-Page OLED Telemetry & Hold-to-Open PC Controls:** Rotating the KY-040 encoder cycles through six OLED views (`1: Overview`, `2: Performance`, `3: Network`, `4: System Health`, `5: Top CPU`, `Top RAM`)[cite: 1]. Holding the knob down enters/exits PC controls, where scrolling adjusts volume (`VOL_UP` / `VOL_DOWN`), clicking in the volume menu triggers `MUTE`, and clicking other items triggers media, screenshot (`SNAPSHOT`), or lock (`LOCK`) commands[cite: 1].
 - **Flask Web Dashboard (`web_dashboard.py` & `templates/index.html`):** Serves live system telemetry (CPU/RAM, CPU frequency, C: drive usage and read/write speeds, network down/up speeds and total RX/TX, uptime, and top CPU/RAM processes), remote PC control buttons, recent screenshots from `./my_screenshots`, and action statistics/history from `action_history.db`.
 - **Running with the Web Dashboard:** Start Wokwi, enter raw REPL (`Ctrl+A`), run `python deploy.py`, and then run `python web_dashboard.py` (no separate `pc_monitor.py` process needed) and open `http://127.0.0.1:5001`.
