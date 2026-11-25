@@ -32,6 +32,7 @@ latest_telemetry = {
     "top_cpu_percent": 0.0,
     "top_ram_name": "N/A",
     "top_ram_mb": 0.0,
+    "top_ram_pct": 0.0, 
     "health": "LOW",
     "serial_connected": False,
 }
@@ -123,10 +124,20 @@ def telemetry_and_serial_worker():
       )
       health = compute_health(sys_data["cpu"], sys_data["ram"])
 
+      ram_total_gb = sys_data["ram_total_gb"]
+      top_ram_pct = (
+          round((top_proc_data["top_ram_mb"] / (ram_total_gb * 1024)) * 100, 1)
+          if ram_total_gb > 0
+          else 0.0 # skips division if total ram is 0 to prevent divide by zero
+        )
+      
+
       esp_payload = {
           "cpu": int(sys_data["cpu"]),
           "cpu_ghz": sys_data["cpu_ghz"],
           "ram": int(sys_data["ram"]),
+          "ram_used_gb": sys_data["ram_used_gb"],
+          "ram_total_gb": ram_total_gb,
           "disk": int(sys_data["disk_percentage"]),
           "disk_r": f"{pc_monitor.format_bytes(disk_read_speed)}/s",
           "disk_w": f"{pc_monitor.format_bytes(disk_write_speed)}/s",
@@ -143,6 +154,10 @@ def telemetry_and_serial_worker():
               f"{top_proc_data['top_ram_name'][:8]}:"
               f" {int(top_proc_data['top_ram_mb'])}M"
           ),
+          "top_cpu_name": top_proc_data["top_cpu_name"],
+          "top_cpu_pct": round(top_proc_data["top_cpu_percent"], 1), 
+          "top_ram_name": top_proc_data["top_ram_name"],
+          "top_ram_pct": top_ram_pct, 
       }
 
       if ser is not None:
@@ -184,6 +199,7 @@ def telemetry_and_serial_worker():
             "top_cpu_percent": round(top_proc_data["top_cpu_percent"], 1),
             "top_ram_name": top_proc_data["top_ram_name"],
             "top_ram_mb": round(top_proc_data["top_ram_mb"], 1),
+            "top_ram_pct": top_ram_pct,
             "health": health,
             "serial_connected": ser is not None,
         })

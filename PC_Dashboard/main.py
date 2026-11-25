@@ -37,8 +37,8 @@ set_rgb(0, 0, 0)
 # --- Modes & Menus ---
 # mode: "TELEMETRY" (6 pages) or "CONTROLS" (hold SW to toggle)
 TOTAL_PAGES = 6
-CTRL_CATEGORIES = ["Volume", "Media", "Screenshot", "Lock PC"]
-CTRL_PAGES = ["VOLUME", "MEDIA", 'SCREENSHOT', "LOCK"]
+CTRL_CATEGORIES = ["Volume", "Media", "Screenshot", "Save", "Lock PC"]
+CTRL_PAGES = ["VOLUME", "MEDIA", "SCREENSHOT", "SAVE", "LOCK"]
 MEDIA_ITEMS = [
   ("Play", "PLAY_PAUSE"), 
   ("Stop", "STOP"),
@@ -77,7 +77,6 @@ media_index = 0
 last_action_msg = ""
 
 last_clk = clk.value()
-last_rot_ms = 0
 last_rot_ms = 0
 ROT_COOLDOWN_MS = 30
 
@@ -184,6 +183,7 @@ def render_display():
     else:
       titles = {
         "SCREENSHOT": ("PC > SNAPSHOT", "[ Snapshot ]", "Click: Capture"), 
+        "SAVE": ("PC > SAVE", "  [ Save ]", "Click: Ctrl + s"),
         "LOCK": ("PC > LOCK", "  [ Lock ]", "Click to Lock"),
       }
       title, btn, hint = titles[ctrl_subpage]
@@ -293,7 +293,7 @@ while True:
   # 1. Keep Wi-Fi connected in the background
   ensure_wifi(force=False)
 
-  # 2. Rotary Encoder Rotation (*Needs some fixing)
+  # 2. Rotary Encoder Rotation
   current_clk = clk.value()
   if current_clk != last_clk:
     if current_clk == 0:
@@ -349,6 +349,7 @@ while True:
                 "VOLUME": "MUTE",
                 "MEDIA": MEDIA_ITEMS[media_index][1],
                 "SCREENSHOT": "SNAPSHOT",
+                "SAVE": "SAVE",
                 "LOCK": "LOCK",
             }
             actual_cmd = cmd_map[ctrl_subpage]
