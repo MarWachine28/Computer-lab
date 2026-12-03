@@ -37,14 +37,14 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
 - **Tasks:**
   - Set up initial Wokwi deployment and firmware files (`deploy.py`, `main.py`, `ssd1306.py`, and `wokwi.toml`) using `mpremote`.
   - Implement Wi-Fi connection/auto-reconnect handling, rotary encoder rotation/press/hold controls, RGB health indicators, and command/event communication with the host.
-  - Build and update the Flask web dashboard (`web_dashboard.py` and `index.html`) along with hold-to-open PC controls and SQLite action history logging.
+  - Build and update the Flask web dashboard (`web_dashboard.py`) along with hold-to-open PC controls and SQLite action history logging.
 
-### **Person 3: OLED UI Layout & Multi-Page Navigation**
-* **focus:** User interface design, screen layout, and page-flipping logic.
-* **Tasks:**
-  * Design the state machine for page switching (e.g., Page 1: CPU/RAM, Page 2: Network/Uptime, Page 3: Disk/Top Processes) driven by the rotary encoder input.
-  * Format clean, readable text layouts on the SSD1306 OLED display without overlapping.
-  * Map incoming JSON/query parameters dynamically to the active display page.
+### **Person 3: Web UI (`index.html`), OLED Layout & Multi-Page Navigation**
+- **Focus:** Frontend web dashboard layout (`index.html`), OLED screen design, and multi-page navigation logic.
+- **Tasks:**
+  - Build and refine `index.html` for the web dashboard interface and control layout.
+  - Design multi-page telemetry navigation and clean, readable text layouts without overlapping.
+  - Map incoming telemetry fields dynamically to the active display views.
 
 ---
 
