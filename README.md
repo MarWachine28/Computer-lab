@@ -24,7 +24,7 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
 
 
 
-### **Person 1: Host Python Script, PC Controls & OLED UI Expansion**
+### **Person 1 - Tahir: Host Python Script, PC Controls & OLED UI Expansion**
 - **Focus:** Host system telemetry, Windows PC controls, simulation wiring, OLED UI pages, and payload updates.
 - **Tasks:**
   - Build `pc_monitor.py` using `psutil` and `mss` to collect CPU, RAM, disk/network speeds, uptime, and top CPU/RAM processes, and wire up the initial Wokwi simulation circuit.
@@ -32,14 +32,14 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
   - Refine the PC controls OLED menu screens and add Pages 5 and 6 (`Top CPU` and `Top RAM`) to the telemetry display.
   - Update telemetry payloads across the host, web bridge, and ESP32 so process names, percentages, and memory figures stay aligned.
 
-### **Person 2: ESP32 Firmware, Deployment, Web Dashboard & Logging**
+### **Person 2 - Uzondu: ESP32 Firmware, Deployment, Web Dashboard & Logging**
 - **Focus:** Microcontroller firmware, Wokwi deployment automation, rotary/RGB hardware behavior, Flask web dashboard, and SQLite event logging.
 - **Tasks:**
   - Set up initial Wokwi deployment and firmware files (`deploy.py`, `main.py`, `ssd1306.py`, and `wokwi.toml`) using `mpremote`.
   - Implement Wi-Fi connection/auto-reconnect handling, rotary encoder rotation/press/hold controls, RGB health indicators, and command/event communication with the host.
   - Build and update the Flask web dashboard (`web_dashboard.py`) along with hold-to-open PC controls and SQLite action history logging.
 
-### **Person 3: Web UI (`index.html`), OLED Layout & Multi-Page Navigation**
+### **Person 3 - Gaurav: Web UI (`index.html`), OLED Layout & Multi-Page Navigation**
 - **Focus:** Frontend web dashboard layout (`index.html`), OLED screen design, and multi-page navigation logic.
 - **Tasks:**
   - Build and refine `index.html` for the web dashboard interface and control layout.
@@ -67,7 +67,7 @@ After all has been setup, do the following:
 * Click inside the Wokwi REPL/serial console.
 * press Ctrl+A and confirm you see: raw REPL; CTRL-B to exit >
 * leave the simulator running
-* run deploy.py and then pc_monitor.py
+* run deploy.py and then web_dashboard.py
 
 ---
 Implemented two-way serial controls, RGB health status, and SQLite event logging. Added the rotary encoder action menu and SAVE (Ctrl+S) command support in pc_monitor.py and main.py: Log ESP32/serial events and command outcomes to SQLite and update diagram.json and firmware with RGB LED health indicators and Wi-Fi auto-reconnect
