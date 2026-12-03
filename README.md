@@ -49,7 +49,7 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
 ---
 
 ## 🛠️ Tech Stack
-* **Host PC:** Python (`psutil`, `requests`, `pyautogui`)
+* **Host PC:** Python (`psutil`, `requests`, `mss`)
 * **Microcontroller:** ESP32
 * **Firmware:** MicroPython
 * **Simulation:** Wokwi Simulator (VS Code extension)
