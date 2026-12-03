@@ -32,13 +32,12 @@ A real-time wireless PC performance monitor built for our Computer and Media Lab
   - Refine the PC controls OLED menu screens and add Pages 5 and 6 (`Top CPU` and `Top RAM`) to the telemetry display.
   - Update telemetry payloads across the host, web bridge, and ESP32 so process names, percentages, and memory figures stay aligned.
 
-### **Person 2: ESP32 Firmware, Wi-Fi, & Peripherals (Hardware/Input)**
-* **focus:** Microcontroller logic, Wi-Fi connectivity, rotary encoder, and LED alerts.
-* **Tasks:**
-  * Handle reliable Wi-Fi connection and auto-reconnect routines.
-  * Write interrupt/polling routines for the rotary encoder to track left/right rotation and button clicks.
-  * Program GPIO pins to drive an external LED that blinks red when CPU usage > 70%.
-  * Send HTTP/socket requests back to the PC script upon button clicks.
+### **Person 2: ESP32 Firmware, Deployment, Web Dashboard & Logging**
+- **Focus:** Microcontroller firmware, Wokwi deployment automation, rotary/RGB hardware behavior, Flask web dashboard, and SQLite event logging.
+- **Tasks:**
+  - Set up initial Wokwi deployment and firmware files (`deploy.py`, `main.py`, `ssd1306.py`, and `wokwi.toml`) using `mpremote`.
+  - Implement Wi-Fi connection/auto-reconnect handling, rotary encoder rotation/press/hold controls, RGB health indicators, and command/event communication with the host.
+  - Build and update the Flask web dashboard (`web_dashboard.py` and `index.html`) along with hold-to-open PC controls and SQLite action history logging.
 
 ### **Person 3: OLED UI Layout & Multi-Page Navigation**
 * **focus:** User interface design, screen layout, and page-flipping logic.
