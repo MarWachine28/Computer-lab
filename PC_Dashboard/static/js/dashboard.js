@@ -400,6 +400,8 @@ async function updateTelemetry() {
         const ul = parseRateMB(m.net_up);
         const rd = parseRateMB(m.disk_read_speed);
         const wr = parseRateMB(m.disk_write_speed);
+        const rx = parseRateMB(m.net_total_rx);
+        const tx = parseRateMB(m.net_total_tx);
 
         // Page 1
         $('p1-cpu-val').textContent = `${cpu.toFixed(1)}%`;
@@ -436,11 +438,18 @@ async function updateTelemetry() {
         $('p4-health-text').textContent = `${m.health || 'LOW'} LOAD`;
         $('p4-health-bar').style.width = `${Math.max(cpu, ramPct)}%`;
 
+        if(!state.rxSeeded){
+            state.history.rx.fill(rx);
+            state.history.tx.fill(tx);
+            state.rxSeeded = true;
+        }
         pushMetric(state.history.cpu, cpu);
         pushMetric(state.history.dl, dl);
         pushMetric(state.history.ul, ul);
         pushMetric(state.history.read, rd);
         pushMetric(state.history.write, wr);
+        pushMetric(state.history.rx, rx);
+        pushMetric(state.history.tx, tx);
     } catch (_) {
         document.getElementById('hostDot').className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
         document.getElementById('hostStatusText').textContent = 'UI PREVIEW MODE';
